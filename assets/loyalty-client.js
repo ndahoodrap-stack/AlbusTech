@@ -76,7 +76,9 @@ async function api(path, options = {}) {
 }
 
 async function login(username, password) {
-  const email = `${username.trim().toLowerCase()}@clientes.albustech.app`;
+  const raw = username.trim().toLowerCase();
+  // Acepta el usuario corto (mapea al dominio interno) o un email completo ya creado.
+  const email = raw.includes('@') ? raw : `${raw}@clientes.albustech.app`;
   const data = await authFetch('token?grant_type=password', { method:'POST', body: JSON.stringify({ email, password }) });
   storeSession(data);
 }
@@ -169,7 +171,12 @@ async function boot() {
       await login(dom.username.value, dom.password.value);
       await loadCard();
     } catch (err) {
-      showError(err.message === 'Invalid login credentials' ? 'Usuario o contraseña incorrectos.' : err.message);
+      const msg = String(err.message || '');
+      let text = msg;
+      if (/invalid login credentials/i.test(msg)) text = 'Usuario o contraseña incorrectos. Fijate que el usuario sea el que te dio el taller.';
+      else if (/email not confirmed/i.test(msg)) text = 'La cuenta todavía no está confirmada. Pedile al taller que la revise.';
+      else if (/too many requests|rate limit/i.test(msg)) text = 'Demasiados intentos. Esperá un momento y probá de nuevo.';
+      showError(text);
       clearSession();
     } finally { btn.disabled = false; btn.textContent = 'Entrar'; }
   });

@@ -96,6 +96,11 @@ html[data-theme="dark"] { color-scheme: dark; }
 
 *, *::before, *::after { box-sizing: border-box; }
 
+/* El atributo hidden debe ganar siempre: varias reglas de autor (como
+   .btn { display: inline-flex }) pisaban el display:none del navegador
+   y dejaban elementos visibles (ej: el botón "Salir" del login). */
+[hidden] { display: none !important; }
+
 html {
   -webkit-text-size-adjust: 100%;
   scroll-padding-top: calc(var(--header-h) + 16px);
@@ -1667,14 +1672,19 @@ html[data-motion="reduced"] *::after {
 .admin-login__note { margin-top: 1.3rem; padding-top: 1rem; border-top: 1px solid var(--line); }
 .admin-login__note a { color: var(--ink); }
 
-.password-field { position: relative; }
-.password-field input { padding-right: 5.4rem; }
-.password-field__toggle {
+.password-field { position: relative; display: block; }
+.password-field input { padding-right: 6.2rem; }
+/* El selector debe ganarle a `.admin-login__form .btn { width: 100% }`,
+   si no el botón absolute tapa todo el campo de contraseña. */
+.password-field .password-field__toggle {
   position: absolute;
   top: 50%;
   right: .35rem;
   translate: 0 -50%;
-  min-height: 44px;
+  width: auto;
+  min-width: 5.6rem;
+  min-height: 40px;
+  margin-top: 0;
   padding: .25rem .6rem;
   font-family: var(--font-mono);
   font-size: .6875rem;
@@ -2141,5 +2151,271 @@ html[data-motion="full"] .toast { animation: toast-in .2s ease both; }
 .stat__value:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 3px;
+}
+
+/* ================================================================== */
+/* Capa cyberpunk: glow neón, grilla ambiental y scanlines             */
+/* Respeta la paleta existente (dorado + colores semánticos).          */
+/* Los glows estáticos se ven siempre; las animaciones sólo viven      */
+/* bajo html[data-motion="full"], igual que el resto del sitio.        */
+/* ================================================================== */
+
+:root {
+  --cyber-grid: rgba(201, 144, 63, .05);
+  --cyber-scan: rgba(0, 0, 0, .14);
+  --glow-gold: color-mix(in srgb, var(--gold) 55%, transparent);
+  --glow-gold-soft: color-mix(in srgb, var(--gold) 26%, transparent);
+  --glow-ok: color-mix(in srgb, var(--ok) 50%, transparent);
+  --glow-warn: color-mix(in srgb, var(--warn) 55%, transparent);
+  --glow-busy: color-mix(in srgb, var(--busy) 50%, transparent);
+  --glow-closed: color-mix(in srgb, var(--closed) 42%, transparent);
+}
+html[data-theme="dark"] {
+  --cyber-grid: rgba(229, 174, 93, .07);
+  --cyber-scan: rgba(0, 0, 0, .18);
+}
+
+/* Grilla + scanlines sobre todo el sitio (nunca intercepta clics) */
+body::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 2147482000;
+  pointer-events: none;
+  background:
+    linear-gradient(var(--cyber-grid) 1px, transparent 1px) 0 0 / 100% 46px,
+    linear-gradient(90deg, var(--cyber-grid) 1px, transparent 1px) 0 0 / 46px 100%;
+}
+html[data-theme="dark"] body::after {
+  background:
+    repeating-linear-gradient(0deg, var(--cyber-scan) 0 1px, transparent 1px 3px),
+    linear-gradient(var(--cyber-grid) 1px, transparent 1px) 0 0 / 100% 46px,
+    linear-gradient(90deg, var(--cyber-grid) 1px, transparent 1px) 0 0 / 46px 100%;
+}
+
+/* ---------- Días del calendario: glow por estado ---------- */
+
+.cal-day {
+  transition: background-color .15s ease, border-color .18s ease, box-shadow .22s ease;
+}
+html[data-motion="full"] .cal-day:not([disabled]) {
+  transition: background-color .15s ease, border-color .18s ease, box-shadow .22s ease, translate .16s ease;
+}
+html[data-motion="full"] .cal-day:not([disabled]):hover { translate: 0 -2px; }
+
+.cal-day[data-status="disponible"] {
+  border-color: color-mix(in srgb, var(--ok) 42%, var(--line));
+  box-shadow: 0 0 12px -3px var(--glow-ok), inset 0 0 12px -8px var(--glow-ok);
+}
+.cal-day[data-status="pendiente"] {
+  border-color: color-mix(in srgb, var(--warn) 42%, var(--line));
+  box-shadow: 0 0 12px -3px var(--glow-warn), inset 0 0 12px -8px var(--glow-warn);
+}
+.cal-day[data-status="ocupado"] {
+  border-color: color-mix(in srgb, var(--busy) 42%, var(--line));
+  box-shadow: 0 0 12px -3px var(--glow-busy), inset 0 0 12px -8px var(--glow-busy);
+}
+.cal-day[data-status="cerrado"] {
+  border-color: color-mix(in srgb, var(--closed) 38%, var(--line));
+  box-shadow: 0 0 10px -4px var(--glow-closed), inset 0 0 10px -8px var(--glow-closed);
+}
+.cal-day[data-status="past"],
+.cal-day[data-status="out"],
+.cal-day[data-status="nodata"] {
+  box-shadow: none;
+}
+
+html[data-motion="full"] .cal-day[data-status="disponible"]:not([disabled]):hover {
+  border-color: var(--ok);
+  box-shadow: 0 0 22px -4px var(--glow-ok), inset 0 0 16px -8px var(--glow-ok);
+}
+html[data-motion="full"] .cal-day[data-status="pendiente"]:not([disabled]):hover {
+  border-color: var(--warn);
+  box-shadow: 0 0 22px -4px var(--glow-warn), inset 0 0 16px -8px var(--glow-warn);
+}
+html[data-motion="full"] .cal-day[data-status="ocupado"]:not([disabled]):hover {
+  border-color: var(--busy);
+  box-shadow: 0 0 22px -4px var(--glow-busy), inset 0 0 16px -8px var(--glow-busy);
+}
+html[data-motion="full"] .cal-day[data-status="cerrado"]:not([disabled]):hover {
+  border-color: var(--closed);
+  box-shadow: 0 0 18px -4px var(--glow-closed), inset 0 0 14px -8px var(--glow-closed);
+}
+
+.cal-day[data-status="disponible"] .cal-day__status { text-shadow: 0 0 10px var(--glow-ok); }
+.cal-day[data-status="pendiente"] .cal-day__status { text-shadow: 0 0 10px var(--glow-warn); }
+.cal-day[data-status="ocupado"] .cal-day__status { text-shadow: 0 0 10px var(--glow-busy); }
+.cal-day[data-status="cerrado"] .cal-day__status { text-shadow: 0 0 8px var(--glow-closed); }
+
+.cal-day:focus-visible {
+  box-shadow: 0 0 0 2px var(--gold), 0 0 18px -2px var(--glow-gold);
+}
+
+/* Día elegido: anillo dorado con glow */
+.cal-day.is-selected {
+  border-color: var(--gold);
+  box-shadow: 0 0 0 1px var(--gold), 0 0 24px -4px var(--glow-gold), inset 0 0 18px -8px var(--glow-gold);
+}
+
+/* Punto de "hoy" con pulso dorado */
+.cal-day.is-today .cal-day__num::after { box-shadow: 0 0 8px 1px var(--glow-gold); }
+html[data-motion="full"] .cal-day.is-today .cal-day__num::after {
+  animation: cyber-dot 2.4s ease-in-out infinite;
+}
+@keyframes cyber-dot {
+  0%, 100% { box-shadow: 0 0 3px 0 var(--glow-gold-soft); }
+  50% { box-shadow: 0 0 11px 2px var(--glow-gold); }
+}
+
+/* ---------- Sellos de estado (leyenda, tarjeta de hoy, panel del día, panel admin) ---------- */
+
+.stamp[data-status="disponible"] {
+  box-shadow: 0 0 12px -3px var(--glow-ok), inset 0 0 10px -7px var(--glow-ok);
+  text-shadow: 0 0 10px var(--glow-ok);
+}
+.stamp[data-status="pendiente"] {
+  box-shadow: 0 0 12px -3px var(--glow-warn), inset 0 0 10px -7px var(--glow-warn);
+  text-shadow: 0 0 10px var(--glow-warn);
+}
+.stamp[data-status="ocupado"] {
+  box-shadow: 0 0 12px -3px var(--glow-busy), inset 0 0 10px -7px var(--glow-busy);
+  text-shadow: 0 0 10px var(--glow-busy);
+}
+.stamp[data-status="cerrado"] {
+  box-shadow: 0 0 10px -4px var(--glow-closed), inset 0 0 8px -6px var(--glow-closed);
+  text-shadow: 0 0 8px var(--glow-closed);
+}
+
+/* ---------- Horarios (slots): glow según disponibilidad ---------- */
+
+.slot {
+  transition: border-color .15s ease, background-color .15s ease, box-shadow .2s ease;
+}
+html[data-motion="full"] .slot:not([disabled]) {
+  transition: border-color .15s ease, background-color .15s ease, box-shadow .2s ease, translate .14s ease;
+}
+.slot:not([disabled]) {
+  border-color: color-mix(in srgb, var(--ok) 38%, var(--line));
+  box-shadow: 0 0 12px -4px var(--glow-ok), inset 0 0 12px -8px var(--glow-ok);
+}
+.slot__state { text-shadow: 0 0 8px var(--glow-ok); }
+.slot[disabled] { box-shadow: none; }
+.slot[disabled] .slot__state { text-shadow: none; }
+
+html[data-motion="full"] .slot:not([disabled]):hover {
+  border-color: var(--gold);
+  background: var(--gold-soft);
+  box-shadow: 0 0 20px -4px var(--glow-gold), inset 0 0 16px -8px var(--glow-gold);
+  translate: 0 -1px;
+}
+.slot[aria-pressed="true"] {
+  border-color: var(--gold);
+  box-shadow: 0 0 0 1px var(--gold), 0 0 26px -4px var(--glow-gold), inset 0 0 20px -8px var(--glow-gold);
+}
+.slot[aria-pressed="true"] .slot__state { color: var(--accent); text-shadow: 0 0 10px var(--glow-gold); }
+
+/* ---------- Botones, chips y controles ---------- */
+
+.btn {
+  transition: background-color .15s ease, border-color .15s ease, color .15s ease, box-shadow .2s ease;
+}
+.btn:hover { box-shadow: 0 0 16px -5px var(--glow-gold-soft); }
+.btn--primary { box-shadow: 0 0 18px -6px var(--glow-gold); }
+.btn--primary:hover { box-shadow: 0 0 28px -4px var(--glow-gold); }
+.icon-btn:hover {
+  border-color: color-mix(in srgb, var(--gold) 45%, transparent);
+  box-shadow: 0 0 14px -4px var(--glow-gold-soft);
+}
+
+.chip[aria-pressed="true"] {
+  box-shadow: 0 0 0 1px var(--ink), 0 0 20px -4px var(--glow-gold), 0 4px 14px -4px var(--ink);
+}
+html[data-motion="full"] .chip:hover {
+  border-color: var(--gold);
+  box-shadow: 0 0 14px -4px var(--glow-gold-soft);
+}
+
+/* ---------- Marca, navegación y hero ---------- */
+
+.brand__name span { text-shadow: 0 0 16px var(--glow-gold-soft); }
+.primary-nav a:hover { text-shadow: 0 0 14px var(--glow-gold-soft); }
+.eyebrow__mark { box-shadow: 0 0 10px 0 var(--glow-gold); }
+h1 { text-shadow: 0 0 38px var(--gold-soft); }
+.link-arrow:hover { text-shadow: 0 0 12px var(--glow-gold-soft); }
+
+.today-card {
+  border-color: color-mix(in srgb, var(--gold) 24%, var(--line));
+  box-shadow: var(--shadow), 0 0 30px -14px var(--glow-gold-soft);
+}
+
+/* ---------- Paneles y marcas de registro ---------- */
+
+.reg { transition: border-color .25s ease; }
+.panel:hover {
+  box-shadow: var(--shadow), 0 0 0 1px color-mix(in srgb, var(--gold) 38%, var(--line)), 0 0 30px -12px var(--glow-gold-soft);
+}
+.panel:hover .reg,
+.panel:focus-within .reg { border-color: var(--gold); }
+
+/* ---------- Servicios ---------- */
+
+html[data-motion="full"] .service-row:hover {
+  box-shadow: inset 3px 0 0 0 var(--gold), 0 0 24px -10px var(--glow-gold);
+}
+.service-row:hover .service-row__index { text-shadow: 0 0 12px var(--glow-gold); }
+
+/* ---------- Panel del taller: pestañas, stats, fichas ---------- */
+
+.tab[aria-selected="true"] { text-shadow: 0 0 14px var(--glow-gold-soft); }
+.stat { transition: background-color .18s ease, box-shadow .2s ease; }
+html[data-motion="full"] .stat:hover {
+  background: var(--surface);
+  box-shadow: inset 0 0 26px -14px var(--glow-gold);
+}
+.stat__value { text-shadow: 0 0 22px var(--glow-gold-soft); }
+
+.booking-card--pendiente { box-shadow: -10px 0 20px -14px var(--glow-warn), var(--shadow); }
+.booking-card--confirmada { box-shadow: -10px 0 20px -14px var(--glow-ok), var(--shadow); }
+.booking-card--completada { box-shadow: -10px 0 20px -14px var(--glow-closed), var(--shadow); }
+.booking-card--cancelada { box-shadow: -10px 0 20px -14px var(--glow-busy), var(--shadow); }
+
+/* ---------- Formularios y éxito ---------- */
+
+.field input:focus-visible,
+.field textarea:focus-visible,
+.field select:focus-visible,
+.service-editor input:focus-visible,
+.hours-editor input[type="time"]:focus-visible {
+  box-shadow: 0 0 0 3px var(--gold-soft), 0 0 20px -6px var(--glow-gold);
+}
+.success__badge { text-shadow: 0 0 12px var(--glow-ok); }
+.success__code {
+  border-color: color-mix(in srgb, var(--gold) 42%, var(--line));
+  box-shadow: inset 0 0 20px -12px var(--glow-gold), 0 0 20px -10px var(--glow-gold-soft);
+}
+
+/* ---------- Login del panel ---------- */
+
+.admin-login__card {
+  border-color: color-mix(in srgb, var(--gold) 32%, var(--line));
+  box-shadow: var(--shadow), 0 0 48px -18px var(--glow-gold);
+}
+
+/* ---------- Toast ---------- */
+
+.toast {
+  border-color: color-mix(in srgb, var(--gold) 42%, var(--line-strong));
+  box-shadow: 0 18px 40px -20px rgba(0, 0, 0, .7), 0 0 26px -8px var(--glow-gold-soft);
+}
+
+/* ---------- Pantalla de carga: pistas con neón ---------- */
+
+html[data-motion="full"] .loader .traces { filter: drop-shadow(0 0 5px rgba(229, 174, 93, .5)); }
+.loader__chip { box-shadow: 0 0 44px -10px rgba(229, 174, 93, .4); }
+
+/* ---------- Spotlight que sigue al cursor (lo mueve assets/fx.js) ---------- */
+
+html[data-motion="full"] :is(.panel, .today-card, .cal-day, .slot, .service-row, .stat, .booking-card, .mini-item) {
+  background-image: radial-gradient(150px circle at var(--fx-x, -300px) var(--fx-y, -300px), var(--gold-soft), transparent 72%);
 }
 
