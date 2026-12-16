@@ -1334,12 +1334,16 @@ function clearUnifiedSession() {
 async function validateAndRedirect(username, password) {
   // 1) Intentar como admin (email o "Admin")
   const adminEmail = username.toLowerCase() === 'admin' ? 'admin@alubstech.app' : username;
-  if (await tryAdminLogin(adminEmail, password)) {
+  const adminResult = await tryAdminLogin(adminEmail, password);
+  if (adminResult.success) {
+    if (adminResult.authData) storeAdminSession(adminResult.authData, adminEmail);
     location.href = 'admin.html';
     return;
   }
   // 2) Intentar como cliente (usuario corto o email completo)
-  if (await tryClientLogin(username, password)) {
+  const clientResult = await tryClientLogin(username, password);
+  if (clientResult.success) {
+    if (clientResult.authData) storeClientSession(clientResult.authData);
     location.href = 'tarjeta.html';
     return;
   }
@@ -1354,13 +1358,13 @@ async function tryAdminLogin(email, password) {
     body: JSON.stringify({ email, password })
   });
   const data = await res.json().catch(() => ({}));
-  if (!res.ok || !data.access_token) return false;
+  if (!res.ok || !data.access_token) return { success: false };
   // Verificar que tiene fila en public.admins
   const adminCheck = await fetch(`${SUPABASE_URL}/rest/v1/admins?select=user_id&limit=1`, {
     headers: { apikey: SUPABASE_KEY, Authorization: `Bearer ${data.access_token}` }
   });
   const admins = await adminCheck.json().catch(() => []);
-  return Array.isArray(admins) && admins.length > 0;
+  return { success: Array.isArray(admins) && admins.length > 0, authData: data };
 }
 
 async function tryClientLogin(username, password) {
@@ -1373,7 +1377,7 @@ async function tryClientLogin(username, password) {
     body: JSON.stringify({ email, password })
   });
   const data = await res.json().catch(() => ({}));
-  if (!res.ok || !data.access_token) return false;
+  if (!res.ok || !data.access_token) return { success: false };
   // Verificar que tiene tarjeta activa
   const cardCheck = await fetch(`${SUPABASE_URL}/rest/v1/rpc/get_my_loyalty_card`, {
     method: 'POST',
@@ -1381,7 +1385,28 @@ async function tryClientLogin(username, password) {
     body: '{}'
   });
   const card = await cardCheck.json().catch(() => null);
-  return !!card;
+  return { success: !!card, authData: data };
+}
+
+function storeClientSession(authData) {
+  const expiresIn = Number(authData.expires_in) || 3600;
+  const session = {
+    access_token: authData.access_token,
+    refresh_token: authData.refresh_token,
+    expires_at: Date.now() + expiresIn * 1000
+  };
+  try { localStorage.setItem('albustech-client-session', JSON.stringify(session)); } catch {}
+}
+
+function storeAdminSession(authData, email) {
+  const expiresIn = Number(authData.expires_in) || 3600;
+  const session = {
+    access_token: authData.access_token,
+    refresh_token: authData.refresh_token || '',
+    expires_at: Date.now() + expiresIn * 1000,
+    email: email
+  };
+  try { localStorage.setItem('alubstech-admin-session', JSON.stringify(session)); } catch {}
 }
 
 function showError(node, msg) {
