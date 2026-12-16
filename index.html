@@ -11,7 +11,6 @@
 <link rel="preload" href="assets/fonts/plexmono-400-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="assets/styles.css">
 <script>
-  // Se ejecuta antes del primer pintado: evita el destello de tema y decide el movimiento.
   (function () {
     var root = document.documentElement;
     try {
@@ -138,6 +137,12 @@
           </svg>
         </button>
         <a class="btn btn--primary header-cta" href="#agenda">Reservar turno</a>
+        <a class="btn btn--ghost header-login" href="admin.html" data-metric="header_login">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false" width="18" height="18">
+            <path d="M12 2C13.1 2 14 2.9 14 4a1 1 0 0 1-1 1H9a1 1 0 0 1-1-1c0-1.1.9-2 2-2zm0 2H9c-.55 0-1 .45-1 1v3H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-3V4c0-.55-.45-1-1-1zm0 6a4 4 0 1 1 0 8 4 4 0 0 1 0-8zm0 10a6 6 0 0 1-6-6h2a4 4 0 0 0 4 4h8a4 4 0 0 0 4-4h2a6 6 0 0 1-6 6z" fill="currentColor"/>
+          </svg>
+          <span>Acceso taller</span>
+        </a>
         <button class="icon-btn nav-toggle" id="nav-toggle" type="button" aria-expanded="false" aria-controls="primary-nav" aria-label="Abrir menú de secciones">
           <span class="nav-toggle__bars" aria-hidden="true"><i></i><i></i><i></i></span>
         </button>
@@ -151,14 +156,14 @@
         <div class="hero-lead">
           <p class="eyebrow"><span class="eyebrow__mark" aria-hidden="true"></span>Taller de servicio técnico</p>
           <h1 id="hero-title">Agenda abierta.<br>Taller en marcha.</h1>
-          <p class="hero-sub">Elegí el servicio, mirá qué día hay lugar y reservá el turno. Antes de que traigas el equipo te confirmamos por teléfono.</p>
+          <p class="hero-sub">Elegí servicio, día y hora. Te confirmamos por teléfono antes de que traigas el equipo.</p>
           <div class="hero-actions">
-            <a class="btn btn--primary btn--lg" href="#agenda">Elegir día y horario</a>
+            <a class="btn btn--primary btn--lg" href="#agenda" data-metric="hero_cta">Elegir día y horario</a>
             <a class="btn btn--ghost" href="#servicios">Ver servicios</a>
           </div>
           <dl class="hero-facts">
-            <div><dt>Turnos</dt><dd>Online, sin llamados</dd></div>
-            <div><dt>Anticipación</dt><dd>Desde 2 horas</dd></div>
+            <div><dt>Turnos online</dt><dd>Sin llamados</dd></div>
+            <div><dt>Anticipación</dt><dd>Desde 2 hs</dd></div>
             <div><dt>Confirmación</dt><dd>Por teléfono</dd></div>
           </dl>
         </div>
@@ -170,7 +175,7 @@
           </div>
           <div class="today-card__state">
             <span class="stamp" id="today-stamp" data-status="loading">Consultando</span>
-            <p class="today-card__note" id="today-note">Estamos leyendo la agenda del taller.</p>
+            <p class="today-card__note" id="today-note">Leyendo agenda del taller…</p>
           </div>
           <div class="today-card__next">
             <p class="mono-label">Próximos días</p>
@@ -178,16 +183,16 @@
               <li class="next-days__placeholder">Cargando disponibilidad</li>
             </ul>
           </div>
-          <a class="link-arrow" href="#agenda">Ver la agenda completa</a>
+          <a class="link-arrow" href="#agenda">Ver agenda completa →</a>
         </aside>
       </div>
 
       <div class="shell">
         <ul class="status-legend" aria-label="Qué significa el estado de cada día">
-          <li><span class="stamp stamp--sm" data-status="disponible">Disponible</span><span>Sin turnos tomados.</span></li>
-          <li><span class="stamp stamp--sm" data-status="pendiente">Pendiente</span><span>Hay reservas esperando confirmación.</span></li>
-          <li><span class="stamp stamp--sm" data-status="ocupado">Ocupado</span><span>No queda margen ese día.</span></li>
-          <li><span class="stamp stamp--sm" data-status="cerrado">Cerrado</span><span>El taller no atiende.</span></li>
+          <li><span class="stamp stamp--sm" data-status="disponible">Disponible</span><span>Sin turnos tomados</span></li>
+          <li><span class="stamp stamp--sm" data-status="pendiente">Pendiente</span><span>Reservas esperando confirmación</span></li>
+          <li><span class="stamp stamp--sm" data-status="ocupado">Ocupado</span><span>Sin margen ese día</span></li>
+          <li><span class="stamp stamp--sm" data-status="cerrado">Cerrado</span><span>El taller no atiende</span></li>
         </ul>
       </div>
     </section>
@@ -197,10 +202,14 @@
         <header class="section-head reveal">
           <p class="eyebrow mono">01 / Servicios</p>
           <h2 id="services-title">Qué podés traer</h2>
-          <p class="section-sub">Cada servicio tiene su duración, así el turno que reservás es el que realmente necesitás. Si no sabés qué falla, empezá por el diagnóstico.</p>
+          <p class="section-sub">Cada servicio tiene su duración estimada para que el turno sea el que realmente necesitás. Si no sabés qué falla, empezá por el diagnóstico.</p>
         </header>
 
         <ol class="service-list" id="service-list">
+          <li class="service-skel" aria-hidden="true"></li>
+          <li class="service-skel" aria-hidden="true"></li>
+          <li class="service-skel" aria-hidden="true"></li>
+          <li class="service-skel" aria-hidden="true"></li>
           <li class="service-skel" aria-hidden="true"></li>
           <li class="service-skel" aria-hidden="true"></li>
           <li class="service-skel" aria-hidden="true"></li>
@@ -217,7 +226,7 @@
         <header class="section-head reveal">
           <p class="eyebrow mono">02 / Agenda</p>
           <h2 id="agenda-title">Elegí día y horario</h2>
-          <p class="section-sub">Los estados se actualizan cuando alguien reserva. Si un día dice pendiente, hay turnos esperando confirmación: todavía podés reservar.</p>
+          <p class="section-sub">Los estados se actualizan en tiempo real. Si un día dice "pendiente", hay turnos esperando confirmación: todavía podés reservar.</p>
         </header>
 
         <div class="service-picker reveal">
@@ -306,7 +315,7 @@
           <li class="process-step reveal">
             <p class="process-step__num mono">02</p>
             <h3>Confirmamos por teléfono</h3>
-            <p>Te llamamos o te escribimos al número que dejaste para confirmar el horario antes de que traigas el equipo.</p>
+            <p>Te llamamos o escribimos al número que dejaste para confirmar el horario antes de que traigas el equipo.</p>
           </li>
           <li class="process-step reveal">
             <p class="process-step__num mono">03</p>
@@ -324,7 +333,7 @@
 
     <section class="section section--contact" id="contacto" aria-labelledby="contact-title">
       <div class="shell contact-grid">
-        <div class="contact-block">
+        <div class="contact-block reveal">
           <p class="eyebrow mono">04 / Contacto</p>
           <h2 id="contact-title">Escribinos o pasá por el taller</h2>
           <p class="section-sub">Para consultas de un turno ya reservado, tené a mano el código que empieza con AT-.</p>
@@ -350,7 +359,7 @@
           <p class="fine-note">Los datos entre corchetes están pendientes: se completan con los datos reales del taller.</p>
         </div>
 
-        <div class="panel hours-panel">
+        <div class="panel hours-panel reveal">
           <span class="reg reg--tl" aria-hidden="true"></span>
           <span class="reg reg--br" aria-hidden="true"></span>
           <h3>Horario de atención</h3>

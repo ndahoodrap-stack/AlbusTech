@@ -1204,13 +1204,310 @@ html[data-motion="full"] .service-skel { animation: skel 1.6s linear infinite; }
 }
 
 /* ------------------------------------------------------------------ */
+/* Interacciones y micro-animaciones mejoradas                         */
+/* ------------------------------------------------------------------ */
+
+/* Botón ripple effect */
+.btn {
+  position: relative;
+  overflow: hidden;
+}
+.btn::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: currentColor;
+  opacity: 0;
+  translate: var(--x, 0) var(--y, 0);
+  scale: 0;
+  border-radius: 50%;
+  pointer-events: none;
+}
+html[data-motion="full"] .btn:active::before {
+  animation: ripple .45s ease-out forwards;
+}
+@keyframes ripple {
+  to { scale: 3; opacity: .12; }
+}
+
+/* Header login button */
+.header-login {
+  position: relative;
+  padding-inline-end: 1.15rem;
+}
+.header-login .icon {
+  position: absolute;
+  left: .7rem;
+  top: 50%;
+  translate: 0 -50%;
+}
+.header-login span { margin-inline-start: 1.2rem; }
+.header-login:hover { background: var(--gold-soft); border-color: var(--gold); }
+html[data-motion="full"] .header-login { transition: background-color .18s ease, border-color .18s ease; }
+
+/* Hero mejorado */
+.hero {
+  position: relative;
+  overflow: hidden;
+}
+.hero::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(ellipse 80% 60% at 20% 10%, var(--gold-soft) 0%, transparent 55%),
+    radial-gradient(ellipse 60% 50% at 85% 90%, var(--gold-soft) 0%, transparent 50%);
+  pointer-events: none;
+  z-index: 0;
+}
+.hero-grid { position: relative; z-index: 1; }
+
+/* Parallax sutil en hero (solo motion full) */
+html[data-motion="full"] .hero-lead {
+  transition: translate .12s ease-out, opacity .12s ease-out;
+}
+html[data-motion="full"] .today-card {
+  transition: translate .12s ease-out, box-shadow .18s ease;
+}
+
+/* Reveal escalonado */
+html[data-motion="full"] .reveal {
+  opacity: 0;
+  translate: 0 16px;
+  transition: opacity .6s cubic-bezier(.2, .7, .2, 1), translate .6s cubic-bezier(.2, .7, .2, 1);
+}
+html[data-motion="full"] .reveal.is-in { opacity: 1; translate: 0 0; }
+
+/* Delays escalonados para grids */
+.reveal:nth-child(1) { transition-delay: 0ms; }
+.reveal:nth-child(2) { transition-delay: 80ms; }
+.reveal:nth-child(3) { transition-delay: 160ms; }
+.reveal:nth-child(4) { transition-delay: 240ms; }
+.reveal:nth-child(5) { transition-delay: 320ms; }
+.reveal:nth-child(6) { transition-delay: 400ms; }
+.reveal:nth-child(7) { transition-delay: 480ms; }
+
+/* Service cards mejoradas */
+.service-row {
+  position: relative;
+}
+.service-row::after {
+  content: "";
+  position: absolute;
+  left: 0; right: 0; bottom: 0;
+  height: 1px;
+  background: var(--line);
+  scale: 0 1;
+  transform-origin: left;
+  transition: scale .25s ease;
+}
+.service-row:hover::after { scale: 1 1; transform-origin: right; }
+html[data-motion="full"] .service-row {
+  transition: background-color .18s ease, translate .12s ease;
+}
+html[data-motion="full"] .service-row:hover {
+  translate: 4px 0;
+  background: var(--surface);
+}
+.service-row__index {
+  transition: color .15s ease, translate .15s ease;
+}
+.service-row:hover .service-row__index {
+  color: var(--accent);
+  translate: -4px 0;
+}
+
+/* Chips interactivos */
+.chip {
+  position: relative;
+  overflow: hidden;
+}
+.chip::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: var(--accent);
+  opacity: 0;
+  scale: 0;
+  border-radius: inherit;
+  pointer-events: none;
+}
+html[data-motion="full"] .chip:active::before {
+  animation: chip-ripple .35s ease-out forwards;
+}
+@keyframes chip-ripple {
+  to { scale: 2.5; opacity: .15; }
+}
+.chip[aria-pressed="true"] {
+  box-shadow: 0 0 0 1px var(--ink), 0 4px 14px -4px var(--ink);
+}
+
+/* Calendar day enhancements */
+.cal-day {
+  position: relative;
+  overflow: hidden;
+}
+.cal-day::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: var(--accent);
+  opacity: 0;
+  scale: 0;
+  pointer-events: none;
+}
+html[data-motion="full"] .cal-day:active:not([disabled])::before {
+  animation: cal-ripple .3s ease-out forwards;
+}
+@keyframes cal-ripple {
+  to { scale: 2; opacity: .08; }
+}
+.cal-day.is-selected {
+  box-shadow: inset 0 0 0 1px var(--ink), 0 2px 8px -2px var(--ink);
+}
+html[data-motion="full"] .cal-day.is-selected {
+  animation: select-pop .18s cubic-bezier(.2, .7, .2, 1);
+}
+@keyframes select-pop {
+  50% { scale: 1.03; }
+  100% { scale: 1; }
+}
+
+/* Slot buttons */
+.slot {
+  position: relative;
+  overflow: hidden;
+}
+.slot::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: var(--accent);
+  opacity: 0;
+  scale: 0;
+  pointer-events: none;
+}
+html[data-motion="full"] .slot:active:not([disabled])::before {
+  animation: slot-ripple .3s ease-out forwards;
+}
+@keyframes slot-ripple {
+  to { scale: 2; opacity: .1; }
+}
+
+/* Panel hover elevation */
+.panel {
+  transition: box-shadow .2s ease, border-color .15s ease;
+}
+.panel:hover {
+  box-shadow: var(--shadow), 0 0 0 1px var(--line-strong);
+}
+
+/* Focus visible mejorado */
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  border-radius: 1px;
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 20%, transparent);
+}
+
+/* Card hover para process steps */
+.process-step {
+  transition: translate .18s ease, border-color .18s ease;
+}
+html[data-motion="full"] .process-step:hover {
+  translate: 0 -4px;
+  border-top-color: var(--accent);
+}
+.process-step__num {
+  transition: translate .15s ease, color .15s ease;
+}
+html[data-motion="full"] .process-step:hover .process-step__num {
+  translate: 0 -2px;
+  color: var(--ink);
+}
+
+/* Footer nav hover */
+.footer-nav a {
+  position: relative;
+}
+.footer-nav a::after {
+  content: "";
+  position: absolute;
+  left: 0; right: 100%; bottom: 0;
+  height: 1px;
+  background: var(--accent);
+  transition: right .2s cubic-bezier(.2, .7, .2, 1);
+}
+.footer-nav a:hover::after { right: 0; }
+
+/* Loading skeleton mejorado */
+.service-skel {
+  background: linear-gradient(90deg, transparent, var(--surface-2), transparent);
+  background-size: 200% 100%;
+}
+html[data-motion="full"] .service-skel {
+  animation: skel 1.8s ease-in-out infinite;
+}
+@keyframes skel {
+  0% { background-position: 150% 0; }
+  50% { background-position: -50% 0; }
+  100% { background-position: 150% 0; }
+}
+
+/* Scroll indicator sutil */
+.hero::after {
+  content: "";
+  position: absolute;
+  bottom: clamp(1rem, 3vw, 1.5rem);
+  left: 50%;
+  translate: -50% 0;
+  width: 28px;
+  height: 28px;
+  border: 1px solid var(--line-strong);
+  border-radius: 50%;
+  background: var(--paper);
+  pointer-events: none;
+  opacity: .6;
+}
+html[data-motion="full"] .hero::after {
+  animation: scroll-hint 2.2s ease-in-out infinite;
+}
+@keyframes scroll-hint {
+  0%, 100% { translate: -50% 0; opacity: .4; }
+  50% { translate: -50% 8px; opacity: .8; }
+}
+
+/* Today card next days hover */
+.next-days li {
+  transition: background-color .12s ease, translate .12s ease;
+}
+html[data-motion="full"] .next-days li:hover {
+  background: var(--surface);
+  translate: 4px 0;
+}
+
+/* Status legend hover */
+.status-legend li {
+  transition: translate .12s ease;
+}
+html[data-motion="full"] .status-legend li:hover {
+  translate: 0 -2px;
+}
+
+/* Tool toggle */
+.tool-toggle {
+  transition: border-color .15s ease, background-color .15s ease, color .15s ease;
+}
+.tool-toggle:hover { background: var(--surface); }
+
+/* ------------------------------------------------------------------ */
 /* Revelado al hacer scroll (sÃ³lo con permiso de movimiento)           */
 /* ------------------------------------------------------------------ */
 
 html[data-motion="full"] .reveal {
   opacity: 0;
-  translate: 0 12px;
-  transition: opacity .55s ease, translate .55s ease;
+  translate: 0 16px;
+  transition: opacity .6s cubic-bezier(.2, .7, .2, 1), translate .6s cubic-bezier(.2, .7, .2, 1);
 }
 html[data-motion="full"] .reveal.is-in { opacity: 1; translate: 0 0; }
 html[data-motion="full"] .day-head .stamp,
@@ -1303,21 +1600,18 @@ html[data-motion="full"] .cal-day.is-selected {
   .cal-foot { flex-direction: column; align-items: flex-start; gap: .4rem; }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  html { scroll-behavior: auto !important; }
-}
-
 /* Con movimiento reducido no hay transiciones ni animaciones decorativas.
-   El estado y la jerarquÃ­a se leen igual: borde, color y texto. */
+   El estado y la jerarquÃ­a se leen igual: borde, color y texto.
+   Solo aplica cuando el usuario elige explícitamente "reduced" via el toggle. */
 html[data-motion="reduced"] *,
 html[data-motion="reduced"] *::before,
 html[data-motion="reduced"] *::after {
-  animation-duration: .001ms !important;
-  animation-delay: 0s !important;
-  animation-iteration-count: 1 !important;
-  transition-duration: .001ms !important;
-  transition-delay: 0s !important;
-  scroll-behavior: auto !important;
+  animation-duration: .001ms;
+  animation-delay: 0s;
+  animation-iteration-count: 1;
+  transition-duration: .001ms;
+  transition-delay: 0s;
+  scroll-behavior: auto;
 }
 
 
