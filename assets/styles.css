@@ -2065,6 +2065,33 @@ html[data-motion="reduced"] *::after {
 .admin-dialog[open],
 .unified-login[open] { display: block; }
 
+/* Forzar override de estilos nativos del dialog */
+dialog.unified-login,
+dialog.admin-dialog {
+  border: 1px solid var(--line-strong) !important;
+  background: var(--paper) !important;
+  box-shadow:
+    0 40px 90px -40px rgba(0, 0, 0, .8),
+    0 0 0 1px color-mix(in srgb, var(--gold) 42%, transparent),
+    0 0 48px -12px var(--glow-gold-soft) !important;
+  padding: 0 !important;
+  margin: auto !important;
+}
+dialog.unified-login::backdrop,
+dialog.admin-dialog::backdrop {
+  background: rgba(10, 8, 5, .68) !important;
+  backdrop-filter: blur(2px) !important;
+}
+/* Focus sin anillo azul */
+dialog.unified-login:focus,
+dialog.admin-dialog:focus {
+  outline: none !important;
+  box-shadow:
+    0 40px 90px -40px rgba(0, 0, 0, .8),
+    0 0 0 2px var(--accent),
+    0 0 24px -4px var(--glow-gold) !important;
+}
+
 /* Contenido interno */
 .admin-dialog > form,
 .unified-login > form {
