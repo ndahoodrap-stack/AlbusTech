@@ -377,6 +377,7 @@ async function onLogout() {
     } catch (error) { /* el token local se descarta igual */ }
   }
   clearSession();
+  try { localStorage.removeItem('alubstech-unified-session'); } catch {}
   resetPanel();
   showLogin();
   toast('Sesión cerrada.');

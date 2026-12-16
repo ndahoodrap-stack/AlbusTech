@@ -180,7 +180,7 @@ async function boot() {
       clearSession();
     } finally { btn.disabled = false; btn.textContent = 'Entrar'; }
   });
-  dom.logoutBtn.addEventListener('click', () => { clearSession(); location.reload(); });
+  dom.logoutBtn.addEventListener('click', () => { clearSession(); try { localStorage.removeItem('alubstech-unified-session'); } catch {}; location.reload(); });
 
   dom.flipCard.addEventListener('click', () => toggleClientFlip());
   dom.flipCard.addEventListener('keydown', (e) => {
