@@ -1256,3 +1256,139 @@ async function renderNextDays() {
 
 function show(node) { if (node) node.hidden = false; }
 function hide(node) { if (node) node.hidden = true; }
+
+/* ------------------------------------------------------------------ */
+/* Login unificado (header)                                           */
+/* ------------------------------------------------------------------ */
+
+const UNIFIED_SESSION_KEY = 'alubstech-unified-session';
+
+async function unifiedBoot() {
+  const btn = document.getElementById('unified-login-btn');
+  const dialog = document.getElementById('unified-login');
+  if (!btn || !dialog) return;
+
+  const form = dialog.querySelector('form');
+  const username = document.getElementById('unified-username');
+  const password = document.getElementById('unified-password');
+  const toggle = document.getElementById('unified-toggle-pass');
+  const errorEl = document.getElementById('unified-login-error');
+
+  // Restaurar sesión unificada si existe
+  const saved = readUnifiedSession();
+  if (saved) {
+    try {
+      await validateAndRedirect(saved.username, saved.password);
+      return; // ya redirigió
+    } catch {
+      clearUnifiedSession(); // sesión inválida
+    }
+  }
+
+  btn.addEventListener('click', () => dialog.showModal());
+  dialog.addEventListener('close', () => form.reset());
+
+  if (toggle) {
+    toggle.addEventListener('click', () => {
+      const show = password.type === 'password';
+      password.type = show ? 'text' : 'password';
+      toggle.setAttribute('aria-pressed', String(show));
+      toggle.textContent = show ? 'Ocultar' : 'Mostrar';
+    });
+  }
+
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    hide(errorEl);
+    const user = username.value.trim();
+    const pass = password.value;
+    if (!user || !pass) {
+      showError(errorEl, 'Completá usuario y contraseña.');
+      return;
+    }
+    const submit = form.querySelector('button[type="submit"]');
+    submit.disabled = true;
+    submit.textContent = 'Entrando...';
+    try {
+      await validateAndRedirect(user, pass);
+      storeUnifiedSession(user, pass);
+    } catch (err) {
+      showError(errorEl, err.message);
+    } finally {
+      submit.disabled = false;
+      submit.textContent = 'Entrar';
+    }
+  });
+}
+
+function readUnifiedSession() {
+  try { const raw = localStorage.getItem(UNIFIED_SESSION_KEY); return raw ? JSON.parse(raw) : null; } catch { return null; }
+}
+function storeUnifiedSession(username, password) {
+  try { localStorage.setItem(UNIFIED_SESSION_KEY, JSON.stringify({ username, password, ts: Date.now() })); } catch {}
+}
+function clearUnifiedSession() {
+  try { localStorage.removeItem(UNIFIED_SESSION_KEY); } catch {}
+}
+
+async function validateAndRedirect(username, password) {
+  // 1) Intentar como admin (email o "Admin")
+  const adminEmail = username.toLowerCase() === 'admin' ? 'admin@alubstech.app' : username;
+  if (await tryAdminLogin(adminEmail, password)) {
+    location.href = 'admin.html';
+    return;
+  }
+  // 2) Intentar como cliente (usuario corto o email completo)
+  if (await tryClientLogin(username, password)) {
+    location.href = 'tarjeta.html';
+    return;
+  }
+  throw new Error('Usuario o contraseña incorrectos. Verificá tus datos.');
+}
+
+async function tryAdminLogin(email, password) {
+  const { SUPABASE_URL, SUPABASE_KEY } = await import('./config.js');
+  const res = await fetch(`${SUPABASE_URL}/auth/v1/token?grant_type=password`, {
+    method: 'POST',
+    headers: { apikey: SUPABASE_KEY, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ email, password })
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok || !data.access_token) return false;
+  // Verificar que tiene fila en public.admins
+  const adminCheck = await fetch(`${SUPABASE_URL}/rest/v1/admins?select=user_id&limit=1`, {
+    headers: { apikey: SUPABASE_KEY, Authorization: `Bearer ${data.access_token}` }
+  });
+  const admins = await adminCheck.json().catch(() => []);
+  return Array.isArray(admins) && admins.length > 0;
+}
+
+async function tryClientLogin(username, password) {
+  const { SUPABASE_URL, SUPABASE_KEY } = await import('./config.js');
+  const raw = username.trim().toLowerCase();
+  const email = raw.includes('@') ? raw : `${raw}@clientes.albustech.app`;
+  const res = await fetch(`${SUPABASE_URL}/auth/v1/token?grant_type=password`, {
+    method: 'POST',
+    headers: { apikey: SUPABASE_KEY, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ email, password })
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok || !data.access_token) return false;
+  // Verificar que tiene tarjeta activa
+  const cardCheck = await fetch(`${SUPABASE_URL}/rest/v1/rpc/get_my_loyalty_card`, {
+    method: 'POST',
+    headers: { apikey: SUPABASE_KEY, Authorization: `Bearer ${data.access_token}`, 'Content-Type': 'application/json' },
+    body: '{}'
+  });
+  const card = await cardCheck.json().catch(() => null);
+  return !!card;
+}
+
+function showError(node, msg) {
+  if (!node) return;
+  node.textContent = msg;
+  node.hidden = false;
+}
+
+// Iniciar login unificado
+unifiedBoot();
