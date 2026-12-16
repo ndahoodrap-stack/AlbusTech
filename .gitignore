@@ -1,0 +1,8 @@
+﻿.DS_Store
+Thumbs.db
+node_modules/
+.env
+.env.*
+*.log
+version-clientes/index.antes-*.html
+version-clientes/index.backup*.html

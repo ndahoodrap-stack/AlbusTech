@@ -1,0 +1,319 @@
+﻿<!doctype html>
+<html lang="es" data-theme="light" data-motion="full">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mi tarjeta | AlbusTech</title>
+<meta name="description" content="Consultá tus sellos y beneficios de la tarjeta de fidelización AlbusTech.">
+<meta name="theme-color" content="#F2ECE1">
+<link rel="icon" href="assets/logo.png" type="image/png">
+<link rel="stylesheet" href="assets/styles.css">
+<style>
+  .loyalty-wrap{max-width:980px;margin:0 auto;padding:24px 16px 48px}
+  .loyalty-login{max-width:420px;margin:40px auto}
+  .hidden{display:none !important}
+
+  /* Vista cliente: identidad y tarjeta giratoria */
+  .client-head{display:flex;flex-direction:column;align-items:center;gap:14px;width:100%}
+  .client-identity{display:flex;gap:16px;align-items:center;background:var(--surface);border:1px solid var(--surface-border);border-radius:30px;padding:8px 18px;font-size:.78rem}
+  .client-identity__name{font-weight:700}
+  .client-identity__progress{font-family:'IBM Plex Mono',monospace;color:var(--muted)}
+  .client-flip-wrap{perspective:1400px;width:100%;max-width:720px;display:block;margin:0 auto}
+  .client-flip-card{position:relative;transform-style:preserve-3d;transition:transform .7s cubic-bezier(.16,1,.3,1);cursor:pointer;width:100%}
+  .client-flip-card.is-flipped{transform:rotateY(180deg)}
+  .client-face{backface-visibility:hidden;-webkit-backface-visibility:hidden;width:100%}
+  .client-face-back{position:absolute;inset:0;transform:rotateY(180deg)}
+  .client-face .card{width:100%}
+  .client-flip-actions{display:flex;flex-direction:column;align-items:center;gap:6px}
+  .client-flip-hint{font-size:.72rem;color:var(--muted);font-family:'IBM Plex Mono',monospace;text-align:center}
+
+  /* La tarjeta, portada de tarjetanew.html */
+  .card{
+    --gold:#d7a93e; --gold-light:#f1cf75; --gold-dark:#b98727;
+    --ink:#17110c; --ink-a:#0b0500; --ink-b:#0f0904; --ring:#251b11;
+    width:min(100%,720px); aspect-ratio:720/430; position:relative; overflow:hidden;
+    border-radius:26px; color:var(--gold-light);
+    background:
+      radial-gradient(ellipse at 50% 48%, rgba(255,255,255,.035), transparent 65%),
+      linear-gradient(145deg, var(--ink-a), var(--ink) 65%, var(--ink-b));
+    border:7px solid var(--gold-dark);
+    box-shadow:0 14px 24px #0003, inset 0 0 0 2px var(--gold-light), inset 0 0 0 8px var(--ring);
+    padding:5.4%; font-family:Arial,Helvetica,sans-serif; container-type:inline-size;
+  }
+  .card.tier-gold{--gold:#d7a93e;--gold-light:#f1cf75;--gold-dark:#b98727;--ink:#17110c;--ink-a:#0b0500;--ink-b:#0f0904;--ring:#251b11}
+  .card.tier-green{--gold:#3fae63;--gold-light:#93f0b4;--gold-dark:#2e8a4d;--ink:#0d1811;--ink-a:#010905;--ink-b:#050f09;--ring:#12251a}
+  .card.tier-violet{--gold:#a86ae0;--gold-light:#e3b8ff;--gold-dark:#8747bd;--ink:#150d1e;--ink-a:#090112;--ink-b:#0d0518;--ring:#241536}
+  .card:before{content:"";position:absolute;inset:4.3%;border:1.5px solid var(--gold);border-radius:17px;pointer-events:none}
+  .card:after{content:"";position:absolute;inset:2.1%;border:1px solid color-mix(in srgb, var(--gold-light) 55%, transparent);border-radius:21px;pointer-events:none}
+  .circuit{position:absolute;width:18%;height:18%;opacity:.9;pointer-events:none;z-index:0}
+  .circuit path,.circuit circle{stroke:var(--gold);fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+  .circuit circle{fill:var(--gold)}
+  .circuit.tl{top:8%;left:1%}
+  .circuit.tr{top:8%;right:1%;transform:scaleX(-1)}
+  .circuit.bl{bottom:7%;left:1%;transform:scaleY(-1)}
+  .circuit.br{bottom:7%;right:1%;transform:scale(-1)}
+  .front-content,.back-content{position:relative;z-index:1;height:100%;display:flex;align-items:center;flex-direction:column;text-align:center}
+  .brand-mark{width:52%;height:100%;margin-top:0}
+  .brand-mark svg{width:100%;height:100%;overflow:visible}
+  .back-content{padding:1% 3% 0}
+  .back-title{font-size:clamp(13px,3.5cqw,25px);font-weight:800;letter-spacing:.04em;margin:1.2% 0}
+  .rule{width:92%;height:1px;background:var(--gold);position:relative;margin:0 auto 5.2%}
+  .rule:before,.rule:after{content:"";position:absolute;width:7px;height:7px;border-radius:50%;background:var(--gold);top:-3px}
+  .rule:before{left:0}
+  .rule:after{right:0}
+  .stamps{display:flex;justify-content:center;align-items:center;gap:clamp(5px,2.1cqw,15px);width:100%;margin-bottom:5.3%;flex-wrap:nowrap}
+  .stamp{
+    appearance:none;width:clamp(29px,8cqw,58px);height:clamp(29px,8cqw,58px);flex:0 1 58px;
+    border:2.5px solid var(--gold-light);border-radius:50%;display:flex;align-items:center;justify-content:center;
+    font-size:clamp(9px,2.1cqw,15px);font-weight:700;color:var(--gold-light);font-family:Arial,Helvetica,sans-serif;
+    position:relative;background:
+      radial-gradient(circle at 30% 30%, rgba(255,255,255,.12), transparent 50%),
+      rgba(0,0,0,.18);
+    box-shadow:inset 0 2px 4px rgba(255,255,255,.08), inset 0 -2px 4px rgba(0,0,0,.2);
+    overflow:hidden;padding:0;transition:transform .15s ease, box-shadow .15s ease, border-color .15s ease;
+  }
+  .stamp:hover{transform:translateY(-2px);box-shadow:0 6px 16px rgba(0,0,0,.35), inset 0 2px 4px rgba(255,255,255,.08)}
+  .stamp.marked{
+    background:radial-gradient(circle at 30% 30%, var(--gold-light) 0 45%, var(--gold) 55% 70%, var(--gold-dark) 85% 100%);
+    color:var(--ink-a);border-color:var(--gold);
+    box-shadow:0 0 0 3px color-mix(in srgb, var(--gold-light) 40%, transparent), 0 4px 18px rgba(0,0,0,.35);
+  }
+  .stamp.marked .stamp-seal{display:block}
+  .stamp-seal{display:none;width:78%;height:78%;object-fit:contain;pointer-events:none;filter:drop-shadow(0 2px 3px rgba(0,0,0,.25))}
+  .reward{font-size:clamp(9px,2.35cqw,17px);line-height:1.55;letter-spacing:.025em;max-width:95%;margin:0 auto;text-transform:uppercase;text-shadow:0 1px 2px rgba(0,0,0,.3)}
+  .card .back-content .contact-row{display:flex;justify-content:center;align-items:center;width:80%;margin-top:auto;margin-bottom:3%;font-size:clamp(8px,2.1cqw,15px);font-weight:500;gap:28px;font-family:'Archivo',system-ui,-apple-system,sans-serif;letter-spacing:.02em}
+  .card .back-content .contact{display:flex;align-items:center;gap:8px;white-space:nowrap;font-family:'Archivo',system-ui,-apple-system,sans-serif}
+  .card .back-content .contact svg{width:clamp(13px,2.9cqw,21px);height:clamp(13px,2.9cqw,21px);fill:var(--gold-light);flex-shrink:0}
+  .card .back-content .instagram{font-size:clamp(9px,2.2cqw,16px);font-weight:600;display:flex;align-items:center;gap:8px;margin-bottom:0;font-family:'Archivo',system-ui,-apple-system,sans-serif}
+  .card .back-content .ig-icon{width:19px;height:19px;border:2px solid var(--gold-light);border-radius:6px;display:inline-flex;align-items:center;justify-content:center;font-size:12px;line-height:1}
+
+  .card .back-content .reward{font-size:clamp(9px,2.35cqw,17px);line-height:1.55;letter-spacing:.025em;max-width:95%;margin:0 auto;text-transform:uppercase;text-shadow:0 1px 2px rgba(0,0,0,.3);font-family:'Archivo',system-ui,-apple-system,sans-serif;font-weight:600}
+
+  .loyalty-info{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;margin-top:18px}
+  .loyalty-info .stat{padding:14px 16px}
+  .loyalty-note{color:var(--muted);font-size:14px;margin-top:12px;text-align:center}
+
+  @media (max-width:640px){
+    .card{border-width:5px;padding:6%;border-radius:20px}
+    .client-identity{flex-direction:column;gap:4px;text-align:center}
+  }
+</style>
+</head>
+<body class="admin-body">
+<header class="site-header">
+  <div class="shell header-inner">
+    <a class="brand" href="index.html" aria-label="AlbusTech">
+      <img class="brand__mark" src="assets/logo.png" alt="" width="777" height="624">
+      <span class="brand__name">Albus<span>Tech</span></span>
+    </a>
+    <p class="mono-label admin-header-tag">Tarjeta de fidelización</p>
+    <div class="header-actions">
+      <a class="btn btn--small" href="index.html">Volver al sitio</a>
+      <button class="btn btn--small btn--primary hidden" id="logout-btn" type="button">Salir</button>
+    </div>
+  </div>
+</header>
+
+<main id="main" class="admin-main">
+  <div class="loyalty-wrap">
+    <section id="login-view" class="panel admin-login loyalty-login">
+      <p class="eyebrow mono">Clientes</p>
+      <h1 id="login-title">Ver mi tarjeta</h1>
+      <p class="admin-login__intro">Ingresá con el usuario y contraseña que te dio el taller.</p>
+      <form id="login-form" class="admin-login__form" novalidate>
+        <div class="field">
+          <label for="username">Usuario</label>
+          <input id="username" name="username" type="text" autocomplete="username" required>
+        </div>
+        <div class="field">
+          <label for="password">Contraseña</label>
+          <input id="password" name="password" type="password" autocomplete="current-password" required>
+        </div>
+        <p class="form-error" id="login-error" role="alert" hidden></p>
+        <button class="btn btn--primary btn--lg" type="submit">Entrar</button>
+      </form>
+      <p class="fine-note admin-login__note">¿Todavía no tenés usuario? Pedíselo al taller cuando traigas tu equipo.</p>
+    </section>
+
+    <section id="card-view" class="hidden" aria-labelledby="card-title">
+      <div class="client-head" style="max-width:720px;margin:0 auto;">
+        <header class="admin-top">
+          <div>
+            <p class="eyebrow mono">Tu tarjeta</p>
+            <h1 id="card-title">Hola, <span id="client-name">cliente</span></h1>
+            <p class="fine-note" id="tier-label"></p>
+          </div>
+        </header>
+        <div class="client-identity">
+          <span class="client-identity__name" id="client-identity-name">—</span>
+          <span class="client-identity__progress" id="client-identity-progress">0 / 8</span>
+        </div>
+      </div>
+
+      <div class="client-flip-wrap" style="margin: 1.5rem auto 0;">
+        <div class="client-flip-card" id="client-flip-card" role="button" tabindex="0" aria-pressed="false" aria-label="Girar tarjeta para ver los sellos">
+          <div class="client-face client-face-front">
+            <div class="card tier-gold" id="client-card-front">
+              <svg class="circuit tl" viewBox="0 0 140 90" aria-hidden="true"><path d="M0 18H72L92 2H140M0 36H52L68 22H110M0 55H35L48 68H82"/><circle cx="72" cy="18" r="3"/><circle cx="110" cy="22" r="3"/><circle cx="82" cy="68" r="3"/></svg>
+              <svg class="circuit tr" viewBox="0 0 140 90" aria-hidden="true"><path d="M0 18H72L92 2H140M0 36H52L68 22H110M0 55H35L48 68H82"/><circle cx="72" cy="18" r="3"/><circle cx="110" cy="22" r="3"/><circle cx="82" cy="68" r="3"/></svg>
+              <svg class="circuit bl" viewBox="0 0 140 90" aria-hidden="true"><path d="M0 18H72L92 2H140M0 36H52L68 22H110M0 55H35L48 68H82"/><circle cx="72" cy="18" r="3"/><circle cx="110" cy="22" r="3"/><circle cx="82" cy="68" r="3"/></svg>
+              <svg class="circuit br" viewBox="0 0 140 90" aria-hidden="true"><path d="M0 18H72L92 2H140M0 36H52L68 22H110M0 55H35L48 68H82"/><circle cx="72" cy="18" r="3"/><circle cx="110" cy="22" r="3"/><circle cx="82" cy="68" r="3"/></svg>
+              <div class="front-content">
+                <div class="brand-mark" aria-hidden="true">
+                  <svg class="logo-albustech" viewBox="0 0 800 640" width="100%" height="100%" preserveAspectRatio="xMidYMid meet">
+                    <defs>
+                      <linearGradient id="albus-gold-grad" x1="25%" y1="80%" x2="75%" y2="20%">
+                        <stop offset="0%" stop-color="var(--gold-light, #f1cf75)" />
+                        <stop offset="45%" stop-color="var(--gold, #d7a93e)" />
+                        <stop offset="100%" stop-color="var(--gold-dark, #b98727)" />
+                      </linearGradient>
+                      <linearGradient id="albus-text-grad" x1="0%" y1="0%" x2="100%" y2="0%">
+                        <stop offset="0%" stop-color="var(--gold-light, #f1cf75)" />
+                        <stop offset="50%" stop-color="var(--gold, #d7a93e)" />
+                        <stop offset="100%" stop-color="var(--gold-dark, #b98727)" />
+                      </linearGradient>
+                      <clipPath id="albus-left-clip">
+                        <polygon points="0,0 515,0 330,640 0,640" />
+                      </clipPath>
+                      <clipPath id="albus-right-clip">
+                        <polygon points="529,0 800,0 800,640 344,640" />
+                      </clipPath>
+                      <g id="albus-circuit-traces" fill="none" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round">
+                        <polyline points="306,216 345,216 364,234 402,234 414,223 426,223" />
+                        <polyline points="306,227 325,227" />
+                        <polyline points="306,248 345,248 362,265 404,265" />
+                        <polyline points="346,271 394,271 411,254 446,254" />
+                        <polyline points="317,285 375,285 391,301 432,301" />
+                        <polyline points="483,234 468,234" />
+                        <polyline points="494,249 448,249" />
+                        <polyline points="483,267 464,267 446,285 433,285" />
+                        <polyline points="494,284 475,284 460,299 445,299" />
+                      </g>
+                      <g id="albus-circuit-nodes">
+                        <circle cx="325" cy="227" r="3.8" />
+                        <circle cx="426" cy="223" r="3.8" />
+                        <circle cx="404" cy="265" r="3.8" />
+                        <circle cx="346" cy="271" r="3.8" />
+                        <circle cx="446" cy="254" r="3.8" />
+                        <circle cx="432" cy="301" r="3.8" />
+                        <circle cx="468" cy="234" r="3.8" />
+                        <circle cx="433" cy="285" r="3.8" />
+                        <circle cx="445" cy="299" r="3.8" />
+                      </g>
+                      <mask id="albus-left-cutout">
+                        <rect x="0" y="0" width="800" height="640" fill="#FFFFFF" />
+                        <use href="#albus-circuit-traces" stroke="#000000" />
+                        <use href="#albus-circuit-nodes" fill="#000000" />
+                      </mask>
+                    </defs>
+                    <g clip-path="url(#albus-left-clip)" mask="url(#albus-left-cutout)">
+                      <path d="M316,192 H484 A10,10 0 0 1 494,202 V310 A10,10 0 0 1 484,320 H316 A10,10 0 0 1 306,310 V202 A10,10 0 0 1 316,192 Z
+                               M321,203 A4,4 0 0 0 317,207 V305 A4,4 0 0 0 321,309 H479 A4,4 0 0 0 483,305 V207 A4,4 0 0 0 479,203 Z" fill="url(#albus-gold-grad)" fill-rule="evenodd" />
+                      <rect x="319" y="205" width="162" height="102" rx="3" fill="url(#albus-gold-grad)" opacity="0.92" />
+                      <polygon points="384,320 416,320 422,337 378,337" fill="url(#albus-gold-grad)" />
+                      <polygon points="347,337 453,337 458,346 342,346" fill="url(#albus-gold-grad)" />
+                    </g>
+                    <g clip-path="url(#albus-right-clip)">
+                      <rect x="306" y="192" width="188" height="128" rx="10" ry="10" fill="var(--ink-a, #0b0500)" stroke="url(#albus-gold-grad)" stroke-width="2.5" />
+                      <rect x="317" y="203" width="166" height="106" rx="4" ry="4" fill="var(--ink-a, #0b0500)" stroke="url(#albus-gold-grad)" stroke-width="2" />
+                      <polygon points="384,320 416,320 422,337 378,337" fill="var(--ink-a, #0b0500)" stroke="url(#albus-gold-grad)" stroke-width="2" />
+                      <polygon points="347,337 453,337 458,346 342,346" fill="var(--ink-a, #0b0500)" stroke="url(#albus-gold-grad)" stroke-width="2" />
+                      <use href="#albus-circuit-traces" stroke="url(#albus-gold-grad)" />
+                      <use href="#albus-circuit-nodes" fill="url(#albus-gold-grad)" />
+                    </g>
+                    <path d="M 412,168
+                             C 452,132 484,121 495,135
+                             C 508,152 485,216 436,285
+                             C 387,354 331,401 312,388
+                             C 299,379 306,348 327,310
+                             C 314,342 311,368 321,375
+                             C 336,385 385,340 429,277
+                             C 473,214 493,157 482,144
+                             C 473,133 446,143 412,168 Z" fill="url(#albus-gold-grad)" stroke="var(--gold-dark, #b98727)" stroke-width="0.8" />
+                    <g fill="url(#albus-text-grad)" stroke="var(--gold-dark, #b98727)" stroke-width="1.1" stroke-linejoin="round">
+                      <path d="M 206,412 L 218,412 L 228,456 L 220,456 L 218,446 L 206,446 L 204,456 L 196,456 Z M 207.5,439 L 216.5,439 L 212,419 Z" />
+                      <path d="M 248,412 L 256,412 L 256,449 L 273,449 L 273,456 L 248,456 Z" />
+                      <path d="M 294,412 L 313,412 L 318,417 L 318,429 L 314,433 L 319,438 L 319,451 L 314,456 L 294,456 Z
+                               M 302,419 L 302,430 L 310,430 L 311,428 L 311,421 L 310,419 Z
+                               M 302,437 L 302,449 L 311,449 L 312,447 L 312,439 L 311,437 Z" />
+                      <path d="M 341,412 L 349,412 L 349,448 L 351,449 L 358,449 L 360,448 L 360,412 L 368,412 L 368,450 L 362,456 L 347,456 L 341,450 Z" />
+                      <path d="M 394,412 L 411,412 L 416,417 L 416,423 L 408,423 L 408,419 L 397,419 L 396,421 L 396,428 L 398,430 L 411,430 L 416,435 L 416,451 L 411,456 L 394,456 L 389,451 L 389,444 L 397,444 L 397,449 L 408,449 L 409,448 L 409,438 L 407,437 L 394,437 L 389,432 L 389,417 Z" />
+                      <path d="M 435,412 L 463,412 L 463,419 L 453,419 L 453,456 L 445,456 L 445,419 L 435,419 Z" />
+                      <path d="M 483,412 L 508,412 L 508,419 L 491,419 L 491,430 L 505,430 L 505,437 L 491,437 L 491,449 L 508,449 L 508,456 L 483,456 Z" />
+                      <path d="M 534,412 L 550,412 L 555,417 L 555,425 L 547,425 L 547,420 L 546,419 L 537,419 L 536,420 L 536,448 L 537,449 L 546,449 L 547,448 L 547,442 L 555,442 L 555,451 L 550,456 L 534,456 L 528,450 L 528,418 Z" />
+                      <path d="M 576,412 L 584,412 L 584,430 L 596,430 L 596,412 L 604,412 L 604,456 L 596,456 L 596,437 L 584,437 L 584,456 L 576,456 Z" />
+                    </g>
+                    <g fill="none" stroke="var(--gold-dark, #b98727)" stroke-width="2.1" stroke-linecap="square" stroke-linejoin="miter">
+                      <polyline points="145,480 135,480 132,483 132,489 135,492 143,492 146,495 146,502 143,505 134,505 131,502" />
+                      <polyline points="184,480 171,480 171,505 184,505" />
+                      <line x1="171" y1="492" x2="181" y2="492" />
+                      <polyline points="210,505 210,480 221,480 224,483 224,489 221,492 210,492" />
+                      <line x1="219" y1="492" x2="224" y2="505" />
+                      <polyline points="249,480 256,505 263,480" />
+                      <line x1="292" y1="480" x2="292" y2="505" />
+                      <polyline points="335,483 332,480 324,480 321,483 321,502 324,505 332,505 335,502" />
+                      <line x1="364" y1="480" x2="364" y2="505" />
+                      <polygon points="395,480 404,480 407,483 407,502 404,505 395,505 392,502 392,483" />
+                      <line x1="435" y1="480" x2="450" y2="480" />
+                      <line x1="442.5" y1="492" x2="442.5" y2="505" />
+                      <polyline points="488,480 475,480 475,505 488,505" />
+                      <line x1="475" y1="492" x2="485" y2="492" />
+                      <line x1="480" y1="475" x2="485" y2="471" />
+                      <polyline points="527,483 524,480 516,480 513,483 513,502 516,505 524,505 527,502" />
+                      <polyline points="552,505 552,480 566,505 566,480" />
+                      <line x1="595" y1="480" x2="595" y2="505" />
+                      <polyline points="637,483 634,480 626,480 623,483 623,502 626,505 634,505 637,502" />
+                      <polygon points="665,480 674,480 677,483 677,502 674,505 665,505 662,502 662,483" />
+                    </g>
+                  </svg>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="client-face client-face-back">
+            <div class="card tier-gold" id="client-card-back">
+              <svg class="circuit tl" viewBox="0 0 140 90" aria-hidden="true"><path d="M0 18H72L92 2H140M0 36H52L68 22H110M0 55H35L48 68H82"/><circle cx="72" cy="18" r="3"/><circle cx="110" cy="22" r="3"/><circle cx="82" cy="68" r="3"/></svg>
+              <svg class="circuit tr" viewBox="0 0 140 90" aria-hidden="true"><path d="M0 18H72L92 2H140M0 36H52L68 22H110M0 55H35L48 68H82"/><circle cx="72" cy="18" r="3"/><circle cx="110" cy="22" r="3"/><circle cx="82" cy="68" r="3"/></svg>
+              <svg class="circuit bl" viewBox="0 0 140 90" aria-hidden="true"><path d="M0 18H72L92 2H140M0 36H52L68 22H110M0 55H35L48 68H82"/><circle cx="72" cy="18" r="3"/><circle cx="110" cy="22" r="3"/><circle cx="82" cy="68" r="3"/></svg>
+              <svg class="circuit br" viewBox="0 0 140 90" aria-hidden="true"><path d="M0 18H72L92 2H140M0 36H52L68 22H110M0 55H35L48 68H82"/><circle cx="72" cy="18" r="3"/><circle cx="110" cy="22" r="3"/><circle cx="82" cy="68" r="3"/></svg>
+              <div class="back-content">
+                <div class="back-title">TARJETA DE FIDELIZACIÓN</div>
+                <div class="rule"></div>
+                <div class="stamps" id="client-slots"></div>
+                <div class="reward">ACUMULA 8 SELLOS Y OBTÉN UN DESCUENTO ESPECIAL<br>EN TU PRÓXIMO SERVICIO</div>
+                <div class="contact-row">
+                  <div class="contact">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a8 8 0 0 0-8 8c0 6 8 13 8 13s8-7 8-13a8 8 0 0 0-8-8zm0 11a3 3 0 1 1 0-6 3 3 0 0 1 0 6z"/></svg>
+                    <span>Cooperativa 26, Bolívar</span>
+                  </div>
+                  <div class="contact">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.6 10.8a15.5 15.5 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.24c1.1.36 2.3.55 3.6.55a1 1 0 0 1 1 1V20a1 1 0 0 1-1 1C10.6 21 3 13.4 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.3.2 2.5.55 3.6a1 1 0 0 1-.25 1z"/></svg>
+                    <span>+54 9 2314-571476</span>
+                  </div>
+                </div>
+                <div class="instagram"><span class="ig-icon">◎</span><span>ALBUSTECHST</span></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="client-flip-actions" style="margin-top: 1.5rem; max-width:720px;margin-left:auto;margin-right:auto;">
+        <button type="button" class="btn" id="client-flip-btn" aria-pressed="false">Ver mis sellos</button>
+        <p class="client-flip-hint" id="client-flip-hint">Pulsá la tarjeta o usá el botón para girarla.</p>
+      </div>
+
+      <div class="loyalty-info">
+        <div class="stat"><p class="mono-label">Sellos</p><p class="stat__value" id="stat-stamps">0 / 8</p><p class="stat__note">Servicios registrados.</p></div>
+        <div class="stat"><p class="mono-label">Próximo beneficio</p><p class="stat__value stat__value--small" id="stat-next">—</p><p class="stat__note" id="stat-next-note">Se muestra cuando corresponda.</p></div>
+        <div class="stat"><p class="mono-label">Nivel</p><p class="stat__value stat__value--small" id="stat-tier">—</p><p class="stat__note">Asignado por el taller.</p></div>
+      </div>
+      <p class="loyalty-note">Los sellos y beneficios los carga el taller cuando realizás un servicio. Esta vista es solo de consulta.</p>
+    </section>
+  </div>
+</main>
+
+<script type="module" src="assets/loyalty-client.js?v=3"></script>
+</body>
+</html>

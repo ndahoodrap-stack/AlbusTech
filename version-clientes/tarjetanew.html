@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AlbusTech | Tarjeta de fidelización</title>
+<style>
+:root{
+  --gold:#d7a93e; --gold-light:#f1cf75; --ink:#17110c; --paper:#f4f1eb;
+  --card-w:720px; --card-h:430px;
+}
+*{box-sizing:border-box}
+body{margin:0;background:#e9e7e2;color:#211b14;font-family:Arial,Helvetica,sans-serif}
+header{padding:22px 26px 8px;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+header h1{font-size:20px;margin:0;letter-spacing:.08em}
+header p{margin:5px 0 0;color:#746b5e;font-size:13px}
+button,input,textarea,select{font:inherit}
+button{border:0;border-radius:8px;padding:10px 14px;background:#21180e;color:#f6d47d;cursor:pointer;font-weight:700}
+button.secondary{background:#ddd5c7;color:#2b2115}
+button:hover{filter:brightness(1.12)}
+main{display:grid;grid-template-columns:minmax(300px,1fr) minmax(300px,390px);gap:24px;padding:18px 26px 30px;max-width:1500px;margin:auto}
+.preview{display:flex;flex-direction:column;gap:22px;align-items:center;min-width:0}
+.card{width:min(100%,var(--card-w));aspect-ratio:720/430;position:relative;overflow:hidden;border-radius:26px;color:var(--gold-light);background:
+ radial-gradient(ellipse at 50% 48%,rgba(255,255,255,.035),transparent 65%),
+ linear-gradient(145deg,#21180f,#120e0a 65%,#1e160e);
+ border:7px solid #b98727;box-shadow:0 14px 24px #0003,inset 0 0 0 2px #f3cf70,inset 0 0 0 8px #251b11;
+ padding:5.4%;font-family:Arial,Helvetica,sans-serif}
+.card:before{content:"";position:absolute;inset:4.3%;border:1.5px solid var(--gold);border-radius:17px;pointer-events:none}
+.card:after{content:"";position:absolute;inset:2.1%;border:1px solid rgba(241,207,117,.55);border-radius:21px;pointer-events:none}
+.circuit{position:absolute;width:18%;height:18%;opacity:.9;pointer-events:none}
+.circuit path,.circuit circle{stroke:var(--gold);fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.circuit circle{fill:var(--gold)}
+.tl{top:8%;left:1%}.tr{top:8%;right:1%;transform:scaleX(-1)}
+.bl{bottom:7%;left:1%;transform:scaleY(-1)}.br{bottom:7%;right:1%;transform:scale(-1)}
+.front-content,.back-content{position:relative;z-index:1;height:100%;display:flex;align-items:center;flex-direction:column;text-align:center}
+.brand-mark{width:27%;height:52%;margin-top:0}
+.brand-mark svg{width:100%;height:100%;overflow:visible}
+.brand-name{font-weight:800;letter-spacing:.16em;font-size:clamp(17px,3vw,37px);margin-top:-1.5%}
+.brand-sub{font-size:clamp(9px,1.45vw,18px);letter-spacing:.42em;margin-top:1.2%;font-weight:400}
+.back-content{padding:1% 3% 0}
+.back-title{font-size:clamp(13px,2vw,25px);font-weight:800;letter-spacing:.04em;margin:1.2% 0 1.2%}
+.rule{width:92%;height:1px;background:var(--gold);position:relative;margin:0 auto 5.2%}
+.rule:before,.rule:after{content:"";position:absolute;width:7px;height:7px;border-radius:50%;background:var(--gold);top:-3px}
+.rule:before{left:0}.rule:after{right:0}
+.stamps{display:flex;justify-content:center;align-items:center;gap:clamp(5px,1.5vw,15px);width:100%;margin-bottom:5.3%;flex-wrap:nowrap}
+.stamp{width:clamp(29px,5.6vw,58px);height:clamp(29px,5.6vw,58px);flex:0 1 58px;border:2px solid var(--gold-light);border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:clamp(9px,1.2vw,15px);font-weight:700;color:var(--gold-light);position:relative;background:transparent;overflow:hidden}
+.stamp.marked{background:radial-gradient(circle,#eac66c 0 53%,#8e6420 55% 100%);color:#21170c;box-shadow:0 0 12px #e7bc5a88}
+.stamp.marked:after{content:"✓";font-size:clamp(17px,2.2vw,27px);font-weight:900}
+.reward{font-size:clamp(9px,1.35vw,17px);line-height:1.55;letter-spacing:.025em;max-width:95%;margin:0 auto}
+.contact-row{display:flex;justify-content:space-between;align-items:center;width:93%;margin-top:auto;margin-bottom:3%;font-size:clamp(8px,1.2vw,15px);font-weight:600;gap:12px}
+.contact{display:flex;align-items:center;gap:8px;white-space:nowrap}
+.contact svg{width:clamp(13px,1.7vw,21px);height:clamp(13px,1.7vw,21px);fill:var(--gold-light);flex-shrink:0}
+.instagram{font-size:clamp(9px,1.3vw,16px);font-weight:600;display:flex;align-items:center;gap:8px;margin-bottom:0}
+.ig-icon{width:19px;height:19px;border:2px solid var(--gold-light);border-radius:6px;display:inline-flex;align-items:center;justify-content:center;font-size:12px;line-height:1}
+.controls{background:#fff;border:1px solid #ddd6ca;border-radius:14px;padding:18px;align-self:start;box-shadow:0 5px 18px #0000000b}
+.controls h2{font-size:16px;margin:0 0 14px}
+.controls h3{font-size:13px;margin:20px 0 10px;color:#7b5b21;text-transform:uppercase;letter-spacing:.08em}
+.field{display:grid;gap:5px;margin:0 0 10px}
+.field label{font-size:12px;color:#62594d;font-weight:700}
+.field input,.field textarea,.field select{width:100%;border:1px solid #d8d1c5;border-radius:7px;padding:9px;background:#fff;color:#241d14;min-width:0}
+.field textarea{resize:vertical;min-height:55px}
+.fields2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.colors{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.color-field{display:flex;align-items:center;gap:8px;font-size:12px}
+.color-field input{width:38px;height:30px;border:0;padding:0;background:none}
+.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+.status{font-size:12px;color:#71685d;margin-top:10px}
+@media(max-width:900px){main{grid-template-columns:1fr;padding:12px}.controls{grid-row:1}.preview{grid-row:2}}
+@media(max-width:520px){header{padding:16px 14px}main{padding:10px}.card{border-radius:16px;border-width:5px}.contact-row{width:96%;gap:5px}.contact{gap:4px}.stamps{gap:4px}.stamp{border-width:1.5px}.fields2{grid-template-columns:1fr}}
+@media print{
+ body{background:white}header,.controls,.preview-label{display:none!important}
+ main{display:block;padding:0;margin:0}.preview{gap:12px;break-inside:avoid}
+ .card{width:180mm;height:107.5mm;margin:4mm auto;box-shadow:none;print-color-adjust:exact;-webkit-print-color-adjust:exact}
+}
+</style>
+</head>
+<body>
+<header>
+ <div><h1>ALBUSTECH · EDITOR DE TARJETA</h1><p>Personalizá los datos, registrá sellos y prepará la tarjeta para imprimir.</p></div>
+ <div class="actions"><button class="secondary" onclick="window.print()">Imprimir / Guardar PDF</button><button onclick="resetAll()">Restablecer diseño</button></div>
+</header>
+<main>
+ <section class="preview">
+  <div class="card" id="front">
+   <svg class="circuit tl" viewBox="0 0 140 90"><path d="M0 18H72L92 2H140M0 36H52L68 22H110M0 55H35L48 68H82"/><circle cx="72" cy="18" r="3"/><circle cx="110" cy="22" r="3"/><circle cx="82" cy="68" r="3"/></svg>
+   <svg class="circuit tr" viewBox="0 0 140 90"><path d="M0 18H72L92 2H140M0 36H52L68 22H110M0 55H35L48 68H82"/><circle cx="72" cy="18" r="3"/><circle cx="110" cy="22" r="3"/><circle cx="82" cy="68" r="3"/></svg>
+   <svg class="circuit bl" viewBox="0 0 140 90"><path d="M0 18H72L92 2H140M0 36H52L68 22H110M0 55H35L48 68H82"/><circle cx="72" cy="18" r="3"/><circle cx="110" cy="22" r="3"/><circle cx="82" cy="68" r="3"/></svg>
+   <svg class="circuit br" viewBox="0 0 140 90"><path d="M0 18H72L92 2H140M0 36H52L68 22H110M0 55H35L48 68H82"/><circle cx="72" cy="18" r="3"/><circle cx="110" cy="22" r="3"/><circle cx="82" cy="68" r="3"/></svg>
+   <div class="front-content">
+    <div class="brand-mark"><svg viewBox="0 0 180 190" fill="none" aria-label="Icono AlbusTech"><rect x="24" y="46" width="132" height="92" rx="5" stroke="var(--gold-light)" stroke-width="4"/><path d="M29 60H151M29 79H151M29 98H151M29 117H151" stroke="var(--gold-light)" stroke-width="3"/><path d="M34 69H57L68 80H88L98 69H126M34 89H51L61 99H82L92 89H145M34 108H63L72 118H102L113 108H146" stroke="var(--gold)" stroke-width="2.5"/><circle cx="57" cy="69" r="3" fill="var(--gold-light)"/><circle cx="126" cy="69" r="3" fill="var(--gold-light)"/><circle cx="51" cy="89" r="3" fill="var(--gold-light)"/><circle cx="145" cy="89" r="3" fill="var(--gold-light)"/><path d="M35 145H145" stroke="var(--gold-light)" stroke-width="3"/><path d="M30 165C64 190 100 126 131 48C149 3 154 0 151 25C147 54 113 126 79 163C61 183 40 184 30 165Z" stroke="var(--gold)" stroke-width="5" stroke-linecap="round"/></svg></div>
+    <div class="brand-name" id="brandName">ALBUSTECH</div><div class="brand-sub" id="brandSub">SERVICIO TÉCNICO</div>
+   </div>
+  </div>
+  <div class="card" id="back">
+   <svg class="circuit tl" viewBox="0 0 140 90"><path d="M0 18H72L92 2H140M0 36H52L68 22H110M0 55H35L48 68H82"/><circle cx="72" cy="18" r="3"/><circle cx="110" cy="22" r="3"/><circle cx="82" cy="68" r="3"/></svg>
+   <svg class="circuit tr" viewBox="0 0 140 90"><path d="M0 18H72L92 2H140M0 36H52L68 22H110M0 55H35L48 68H82"/><circle cx="72" cy="18" r="3"/><circle cx="110" cy="22" r="3"/><circle cx="82" cy="68" r="3"/></svg>
+   <svg class="circuit bl" viewBox="0 0 140 90"><path d="M0 18H72L92 2H140M0 36H52L68 22H110M0 55H35L48 68H82"/><circle cx="72" cy="18" r="3"/><circle cx="110" cy="22" r="3"/><circle cx="82" cy="68" r="3"/></svg>
+   <svg class="circuit br" viewBox="0 0 140 90"><path d="M0 18H72L92 2H140M0 36H52L68 22H110M0 55H35L48 68H82"/><circle cx="72" cy="18" r="3"/><circle cx="110" cy="22" r="3"/><circle cx="82" cy="68" r="3"/></svg>
+   <div class="back-content">
+    <div class="back-title" id="cardTitle">TARJETA DE FIDELIZACIÓN</div><div class="rule"></div>
+    <div class="stamps" id="stamps"></div>
+    <div class="reward" id="reward">ACUMULA 10 SELLOS Y OBTÉN UN DESCUENTO ESPECIAL<br>EN TU PRÓXIMO SERVICIO</div>
+    <div class="contact-row">
+     <div class="contact"><svg viewBox="0 0 24 24"><path d="M12 2a8 8 0 0 0-8 8c0 6 8 13 8 13s8-7 8-13a8 8 0 0 0-8-8zm0 11a3 3 0 1 1 0-6 3 3 0 0 1 0 6z"/></svg><span id="address">Cooperativa 26, Bolívar</span></div>
+     <div class="contact"><svg viewBox="0 0 24 24"><path d="M6.6 10.8a15.5 15.5 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.24c1.1.36 2.3.55 3.6.55a1 1 0 0 1 1 1V20a1 1 0 0 1-1 1C10.6 21 3 13.4 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.3.2 2.5.55 3.6a1 1 0 0 1-.25 1z"/></svg><span id="phone">+54 9 2314-571476</span></div>
+    </div>
+    <div class="instagram"><span class="ig-icon">◎</span><span id="instagram">ALBUSTECHST</span></div>
+   </div>
+  </div>
+  <div class="preview-label" style="font-size:12px;color:#777">Vista previa del frente y dorso · Tocá los círculos para poner o quitar sellos.</div>
+ </section>
+ <aside class="controls">
+  <h2>Personalizar tarjeta</h2>
+  <h3>Identidad</h3>
+  <div class="field"><label for="brandInput">Nombre del negocio</label><input id="brandInput" value="ALBUSTECH" data-target="brandName"></div>
+  <div class="field"><label for="subtitleInput">Rubro / subtítulo</label><input id="subtitleInput" value="SERVICIO TÉCNICO" data-target="brandSub"></div>
+  <div class="field"><label for="titleInput">Título del dorso</label><input id="titleInput" value="TARJETA DE FIDELIZACIÓN" data-target="cardTitle"></div>
+  <h3>Sellos y recompensa</h3>
+  <div class="fields2">
+   <div class="field"><label for="countInput">Cantidad de círculos</label><input type="number" id="countInput" min="3" max="12" value="8"></div>
+   <div class="field"><label for="targetInput">Meta de sellos</label><input type="number" id="targetInput" min="1" max="20" value="10"></div>
+  </div>
+  <div class="field"><label for="rewardInput">Texto de recompensa</label><textarea id="rewardInput">ACUMULA 10 SELLOS Y OBTÉN UN DESCUENTO ESPECIAL EN TU PRÓXIMO SERVICIO</textarea></div>
+  <div class="field"><label>Descuentos en círculos (ej.: 4=40, 8=70)</label><input id="milestones" value="4=40, 8=70"></div>
+  <div class="field"><label for="stampCount">Sellos colocados</label><input type="number" id="stampCount" min="0" max="8" value="0"></div>
+  <h3>Contacto</h3>
+  <div class="field"><label for="addressInput">Dirección</label><input id="addressInput" value="Cooperativa 26, Bolívar" data-target="address"></div>
+  <div class="field"><label for="phoneInput">Teléfono</label><input id="phoneInput" value="+54 9 2314-571476" data-target="phone"></div>
+  <div class="field"><label for="igInput">Instagram (sin @ opcional)</label><input id="igInput" value="ALBUSTECHST" data-target="instagram"></div>
+  <h3>Colores</h3>
+  <div class="colors">
+   <label class="color-field">Dorado <input type="color" id="goldInput" value="#d7a93e"></label>
+   <label class="color-field">Fondo <input type="color" id="inkInput" value="#17110c"></label>
+  </div>
+  <div class="actions"><button onclick="addStamp()">+ Agregar sello</button><button class="secondary" onclick="clearStamps()">Quitar sellos</button></div>
+  <div class="actions"><button class="secondary" onclick="downloadHTML()">Descargar index.html</button></div>
+  <div class="status" id="status">Los cambios se reflejan en la vista previa automáticamente. Los sellos se guardan en este navegador.</div>
+ </aside>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+let marked=0, count=8;
+function parseMilestones(){const out={};$('milestones').value.split(',').forEach(pair=>{const [a,b]=pair.trim().split('=');if(+a>0&&+b>=0)out[+a]=b+'%'});return out}
+function renderStamps(){
+ count=Math.max(3,Math.min(12,parseInt($('countInput').value)||8));
+ marked=Math.max(0,Math.min(count,parseInt($('stampCount').value)||0));
+ $('stampCount').max=count;$('stampCount').value=marked;
+ const milestones=parseMilestones(), box=$('stamps');box.innerHTML='';
+ for(let i=1;i<=count;i++){
+  const el=document.createElement('button');el.type='button';el.className='stamp'+(i<=marked?' marked':'');
+  el.setAttribute('aria-label',`Sello ${i}: ${i<=marked?'colocado':'vacío'}`);
+  if(i>marked)el.textContent=milestones[i]||'';
+  el.title=`Sello ${i} · clic para ${i<=marked?'quitar':'poner'}`;
+  el.onclick=()=>{marked=i<=marked?i-1:i;$('stampCount').value=marked;renderStamps()};
+  box.appendChild(el);
+ }
+ const target=parseInt($('targetInput').value)||10;
+ $('reward').textContent=$('rewardInput').value.replace(/\s+/g,' ').trim().replace(/(EN TU PRÓXIMO SERVICIO)/i,'$1');
+ $('reward').innerHTML=$('reward').textContent.replace(/(EN TU PRÓXIMO SERVICIO)/i,'<br>$1');
+ $('status').textContent=`${marked} de ${count} sellos colocados · Meta de recompensa: ${target} sellos.`;
+}
+function sync(){
+ document.querySelectorAll('[data-target]').forEach(input=>$(input.dataset.target).textContent=input.value);
+ document.documentElement.style.setProperty('--gold',$('goldInput').value);
+ document.documentElement.style.setProperty('--gold-light',lighten($('goldInput').value));
+ document.documentElement.style.setProperty('--ink',$('inkInput').value);
+ document.querySelectorAll('.card').forEach(c=>c.style.background=`radial-gradient(ellipse at 50% 48%,rgba(255,255,255,.035),transparent 65%),linear-gradient(145deg,${shade($('inkInput').value,12)},${$('inkInput').value} 65%,${shade($('inkInput').value,8)})`);
+ renderStamps();
+}
+function lighten(hex){let n=parseInt(hex.slice(1),16),r=Math.min(255,((n>>16)&255)+35),g=Math.min(255,((n>>8)&255)+35),b=Math.min(255,(n&255)+35);return '#'+[r,g,b].map(x=>x.toString(16).padStart(2,'0')).join('')}
+function shade(hex,amt){let n=parseInt(hex.slice(1),16),r=Math.max(0,((n>>16)&255)-amt),g=Math.max(0,((n>>8)&255)-amt),b=Math.max(0,(n&255)-amt);return '#'+[r,g,b].map(x=>x.toString(16).padStart(2,'0')).join('')}
+document.querySelectorAll('input,textarea').forEach(el=>el.addEventListener('input',sync));
+$('stampCount').addEventListener('change',sync);
+function addStamp(){if(marked<count){marked++;$('stampCount').value=marked;renderStamps()}else $('status').textContent='Ya están colocados todos los círculos visibles.'}
+function clearStamps(){marked=0;$('stampCount').value=0;renderStamps()}
+function resetAll(){if(!confirm('¿Restablecer los datos y sellos de ejemplo?'))return;location.reload()}
+function downloadHTML(){
+ const blob=new Blob(['<!DOCTYPE html>\n'+document.documentElement.outerHTML],{type:'text/html;charset=utf-8'});
+ const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='index.html';a.click();URL.revokeObjectURL(a.href);
+}
+sync();
+</script>
+</body>
+</html>

@@ -1,0 +1,2096 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AlbusTech | Tarjeta de Fidelización (8 Servicios)</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet">
+
+  <style>
+    :root {
+      --bg: #f2f3f5;
+      --surface: #ffffff;
+      --surface-border: #d9dbe0;
+      --text: #17181c;
+      --text-muted: #565a63;
+      --chip: #eef0f3;
+      --chip-hover: #e2e5ea;
+      --dark: #14151a;
+      --danger: #b42318;
+      --radius: 10px;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* ===== TOP BAR ===== */
+    header {
+      background: var(--surface);
+      border-bottom: 1px solid var(--surface-border);
+      padding: 10px 24px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+
+    .brand-header { display: flex; align-items: center; gap: 12px; }
+
+    .brand-logo {
+      width: 40px;
+      height: 40px;
+      object-fit: contain;
+      border-radius: 8px;
+      background: #111;
+      padding: 4px;
+    }
+
+    .brand-header h1 {
+      font-size: 1.05rem;
+      letter-spacing: 0.12em;
+      font-weight: 800;
+      text-transform: uppercase;
+    }
+
+    .brand-header p {
+      font-size: 0.68rem;
+      color: var(--text-muted);
+      letter-spacing: 0.06em;
+      font-family: 'JetBrains Mono', monospace;
+    }
+
+    .header-actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+
+    .role-toggle {
+      display: inline-flex;
+      background: var(--chip);
+      border: 1px solid var(--surface-border);
+      padding: 3px;
+      border-radius: 20px;
+    }
+
+    .role-btn {
+      background: transparent;
+      border: none;
+      color: var(--text-muted);
+      font-size: 0.74rem;
+      font-weight: 600;
+      padding: 6px 13px;
+      border-radius: 16px;
+      cursor: pointer;
+      font-family: 'Inter', sans-serif;
+      transition: all 0.15s ease;
+    }
+
+    .role-btn.active { background: var(--dark); color: #fff; }
+
+    .btn {
+      background: var(--surface);
+      border: 1px solid var(--surface-border);
+      color: var(--text);
+      font-size: 0.74rem;
+      font-weight: 600;
+      padding: 8px 14px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-family: 'Inter', sans-serif;
+      transition: all 0.15s ease;
+    }
+
+    .btn:hover { background: var(--chip-hover); }
+
+    .btn-primary { background: var(--dark); color: #fff; border-color: var(--dark); }
+    .btn-primary:hover { background: #26272e; }
+    .btn-danger { color: var(--danger); }
+    .btn-block { width: 100%; }
+
+    /* ===== LAYOUT ===== */
+    .app-container {
+      display: grid;
+      grid-template-columns: 340px 1fr;
+      gap: 24px;
+      padding: 24px;
+      flex: 1;
+      align-items: start;
+    }
+
+    body[data-role="client"] .app-container { grid-template-columns: 1fr; }
+    body[data-role="client"] .sidebar { display: none; }
+
+    .sidebar { display: flex; flex-direction: column; gap: 18px; }
+
+    body:not([data-role="admin"]) .editor-only { display: none; }
+    body:not([data-role="clients"]) .clients-only { display: none; }
+
+    .section-title {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+      font-size: 0.8rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+    }
+
+    .badge {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.62rem;
+      font-weight: 600;
+      background: var(--chip);
+      border: 1px solid var(--surface-border);
+      border-radius: 12px;
+      padding: 3px 9px;
+      color: var(--text-muted);
+    }
+
+    .card-panel {
+      background: var(--surface);
+      border: 1px solid var(--surface-border);
+      border-radius: var(--radius);
+      padding: 14px;
+    }
+
+    .panel-copy { font-size: 0.74rem; color: var(--text-muted); margin-bottom: 10px; line-height: 1.5; }
+
+    .form-group { margin-bottom: 12px; }
+
+    .form-group label {
+      display: block;
+      font-size: 0.62rem;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      color: var(--text-muted);
+      margin-bottom: 5px;
+      font-family: 'JetBrains Mono', monospace;
+    }
+
+    .form-group input[type="text"],
+    .form-group select {
+      width: 100%;
+      padding: 9px 11px;
+      border: 1px solid var(--surface-border);
+      border-radius: 8px;
+      font-size: 0.82rem;
+      font-family: 'Inter', sans-serif;
+      background: var(--surface);
+      color: var(--text);
+    }
+
+    .form-group input[type="text"]:focus,
+    .form-group select:focus { outline: 2px solid var(--dark); outline-offset: 1px; }
+
+    .input-row { display: flex; gap: 8px; align-items: center; }
+    .input-row input { flex: 1; }
+
+    /* Admin slot grid */
+    .slots-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+    }
+
+    .slot-toggle-btn {
+      appearance: none;
+      border: 1px solid var(--surface-border);
+      background: var(--chip);
+      border-radius: 8px;
+      padding: 8px 6px;
+      cursor: pointer;
+      text-align: center;
+      font-family: 'JetBrains Mono', monospace;
+      transition: all 0.15s ease;
+    }
+
+    .slot-toggle-btn .slot-num { display: block; font-size: 0.72rem; font-weight: 700; }
+    .slot-toggle-btn .slot-tag { display: block; font-size: 0.58rem; color: var(--text-muted); margin-top: 3px; min-height: 12px; }
+    .slot-toggle-btn.has-discount { background: var(--dark); border-color: var(--dark); color: #fff; }
+    .slot-toggle-btn.has-discount .slot-tag { color: #cfd2d8; }
+    .slot-toggle-btn.active-editing { outline: 2px solid var(--dark); outline-offset: 2px; }
+
+    .presets-row { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+
+    .preset-chip {
+      background: var(--chip);
+      border: 1px solid var(--surface-border);
+      border-radius: 14px;
+      font-size: 0.64rem;
+      font-weight: 600;
+      padding: 5px 10px;
+      cursor: pointer;
+      font-family: 'Inter', sans-serif;
+      color: var(--text);
+    }
+
+    .preset-chip:hover { background: var(--chip-hover); }
+
+    .slot-editor { margin-top: 12px; border-top: 1px dashed var(--surface-border); padding-top: 12px; }
+
+    .slot-editor label {
+      display: block;
+      font-size: 0.62rem;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      color: var(--text-muted);
+      margin-bottom: 6px;
+      font-family: 'JetBrains Mono', monospace;
+    }
+
+    .quick-tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+
+    .quick-tag {
+      background: transparent;
+      border: 1px solid var(--surface-border);
+      border-radius: 6px;
+      font-size: 0.62rem;
+      font-weight: 600;
+      padding: 4px 8px;
+      cursor: pointer;
+      font-family: 'JetBrains Mono', monospace;
+      color: var(--text-muted);
+    }
+
+    .quick-tag:hover { background: var(--chip); color: var(--text); }
+
+    /* Tier selector */
+    .theme-selector { display: flex; flex-direction: column; gap: 8px; }
+
+    .theme-opt {
+      display: grid;
+      grid-template-columns: 54px 1fr;
+      gap: 10px;
+      align-items: center;
+      border: 1px solid var(--surface-border);
+      border-radius: 8px;
+      padding: 9px 10px;
+      cursor: pointer;
+      background: var(--surface);
+      transition: all 0.15s ease;
+    }
+
+    .theme-opt:hover { background: var(--chip); }
+    .theme-opt.active { border-color: var(--dark); box-shadow: 0 0 0 1px var(--dark); }
+
+    .theme-preview-box {
+      width: 54px;
+      height: 34px;
+      border-radius: 6px;
+      border: 1px solid rgba(0,0,0,0.2);
+    }
+
+    .theme-opt .title { font-size: 0.78rem; font-weight: 700; }
+    .theme-opt .desc { font-size: 0.66rem; color: var(--text-muted); }
+
+    .switch-row { display: flex; gap: 10px; align-items: flex-start; font-size: 0.76rem; cursor: pointer; }
+    .switch-row input { margin-top: 2px; }
+
+    /* Client panel */
+    .client-row {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      margin-bottom: 6px;
+    }
+
+    .client-select-btn {
+      flex: 1;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      background: var(--chip);
+      border: 1px solid var(--surface-border);
+      border-radius: 8px;
+      padding: 8px 11px;
+      cursor: pointer;
+      font-family: 'Inter', sans-serif;
+      text-align: left;
+    }
+
+    .client-row.is-active .client-select-btn { border-color: var(--dark); box-shadow: 0 0 0 1px var(--dark); }
+
+    .client-row-name { font-size: 0.8rem; font-weight: 600; }
+    .client-row-progress { font-family: 'JetBrains Mono', monospace; font-size: 0.66rem; color: var(--text-muted); }
+
+    .stamp-controls { display: flex; gap: 8px; margin-top: 10px; }
+    .stamp-controls .btn { flex: 1; }
+
+    #client-detail { margin-top: 14px; border-top: 1px dashed var(--surface-border); padding-top: 12px; }
+
+    .tier-selector-row { display: flex; gap: 6px; margin-top: 8px; flex-wrap: wrap; }
+    .tier-btn {
+      flex: 1;
+      min-width: 70px;
+      background: var(--chip);
+      border: 1px solid var(--surface-border);
+      border-radius: 8px;
+      padding: 6px 8px;
+      cursor: pointer;
+      font-size: 0.62rem;
+      font-weight: 600;
+      font-family: 'JetBrains Mono', monospace;
+      color: var(--text);
+      transition: all 0.15s ease;
+    }
+    .tier-btn:hover { background: var(--chip-hover); }
+    .tier-btn.active { border-color: var(--dark); box-shadow: 0 0 0 1px var(--dark); background: var(--dark); color: #fff; }
+
+    /* ===== STAGE ===== */
+    .stage { display: flex; flex-direction: column; align-items: center; gap: 20px; }
+
+    .client-status-banner {
+      width: 100%;
+      max-width: 760px;
+      background: var(--surface);
+      border: 1px solid var(--surface-border);
+      border-radius: 30px;
+      padding: 10px 18px;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .progress-bar-wrap { flex: 1; height: 8px; background: var(--chip); border-radius: 6px; overflow: hidden; }
+
+    .progress-fill {
+      height: 100%;
+      background: var(--dark);
+      width: 0%;
+      transition: width 0.3s ease;
+      border-radius: 6px;
+    }
+
+    .progress-text { font-size: 0.72rem; font-family: 'JetBrains Mono', monospace; color: var(--text-muted); white-space: nowrap; }
+
+    .stage-toolbar {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--surface);
+      border: 1px solid var(--surface-border);
+      padding: 5px 12px;
+      border-radius: 30px;
+    }
+
+    body[data-role="client"] .stage-toolbar,
+    body[data-role="client"] .cards-view-wrap { display: none; }
+
+    .tab-btn {
+      background: transparent;
+      border: none;
+      color: var(--text-muted);
+      font-size: 0.74rem;
+      font-weight: 600;
+      padding: 6px 12px;
+      border-radius: 20px;
+      cursor: pointer;
+      font-family: 'Inter', sans-serif;
+    }
+
+    .tab-btn.active { background: var(--dark); color: #fff; }
+
+    .cards-view-wrap { display: flex; flex-direction: column; align-items: center; gap: 28px; width: 100%; }
+    .card-render-wrapper { width: 100%; max-width: 720px; }
+    .cards-view-wrap .card { width: min(100%, 720px); }
+
+    /* ============================================================
+       LA TARJETA — diseño portado de tarjetanew.html
+       ============================================================ */
+    .card {
+      --gold: #d7a93e;
+      --gold-light: #f1cf75;
+      --gold-dark: #b98727;
+      --ink: #17110c;
+      --ink-a: #0b0500;
+      --ink-b: #0f0904;
+      --ring: #251b11;
+      width: min(100%, 720px);
+      aspect-ratio: 720 / 430;
+      position: relative;
+      overflow: hidden;
+      border-radius: 26px;
+      color: var(--gold-light);
+      background:
+        radial-gradient(ellipse at 50% 48%, rgba(255,255,255,.035), transparent 65%),
+        linear-gradient(145deg, var(--ink-a), var(--ink) 65%, var(--ink-b));
+      border: 7px solid var(--gold-dark);
+      box-shadow: 0 14px 24px #0003, inset 0 0 0 2px var(--gold-light), inset 0 0 0 8px var(--ring);
+      padding: 5.4%;
+      font-family: Arial, Helvetica, sans-serif;
+      container-type: inline-size;
+    }
+
+    /* Nivel 1 · Dorado (valores por defecto) */
+    .card.tier-gold {
+      --gold: #d7a93e; --gold-light: #f1cf75; --gold-dark: #b98727;
+      --ink: #17110c; --ink-a: #0b0500; --ink-b: #0f0904; --ring: #251b11;
+    }
+
+    /* Nivel 2 · Verde */
+    .card.tier-green {
+      --gold: #3fae63; --gold-light: #93f0b4; --gold-dark: #2e8a4d;
+      --ink: #0d1811; --ink-a: #010905; --ink-b: #050f09; --ring: #12251a;
+    }
+
+    /* Nivel 3 · Violeta */
+    .card.tier-violet {
+      --gold: #a86ae0; --gold-light: #e3b8ff; --gold-dark: #8747bd;
+      --ink: #150d1e; --ink-a: #090112; --ink-b: #0d0518; --ring: #241536;
+    }
+
+    .card:before {
+      content: "";
+      position: absolute;
+      inset: 4.3%;
+      border: 1.5px solid var(--gold);
+      border-radius: 17px;
+      pointer-events: none;
+    }
+
+    .card:after {
+      content: "";
+      position: absolute;
+      inset: 2.1%;
+      border: 1px solid rgba(241, 207, 117, 0.55);
+      border: 1px solid color-mix(in srgb, var(--gold-light) 55%, transparent);
+      border-radius: 21px;
+      pointer-events: none;
+    }
+
+    .circuit { position: absolute; width: 18%; height: 18%; opacity: .9; pointer-events: none; z-index: 0; }
+    .circuit path, .circuit circle { stroke: var(--gold); fill: none; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+    .circuit circle { fill: var(--gold); }
+    .tl { top: 8%; left: 1%; }
+    .tr { top: 8%; right: 1%; transform: scaleX(-1); }
+    .bl { bottom: 7%; left: 1%; transform: scaleY(-1); }
+    .br { bottom: 7%; right: 1%; transform: scale(-1); }
+
+    .front-content, .back-content {
+      position: relative;
+      z-index: 1;
+      height: 100%;
+      display: flex;
+      align-items: center;
+      flex-direction: column;
+      text-align: center;
+    }
+
+    .brand-mark { width: 27%; height: 52%; margin-top: 0; }
+    .brand-mark svg { width: 100%; height: 100%; overflow: visible; }
+
+    .brand-name {
+      font-weight: 800;
+      letter-spacing: .16em;
+      font-size: clamp(17px, 3vw, 37px);
+      font-size: clamp(17px, 5.1cqw, 37px);
+      margin-top: -1.5%;
+    }
+
+    .brand-sub {
+      font-size: clamp(9px, 1.45vw, 18px);
+      font-size: clamp(9px, 2.5cqw, 18px);
+      letter-spacing: .42em;
+      margin-top: 1.2%;
+      font-weight: 400;
+    }
+
+    .back-content { padding: 1% 3% 0; }
+
+    .back-title {
+      font-size: clamp(13px, 2vw, 25px);
+      font-size: clamp(13px, 3.5cqw, 25px);
+      font-weight: 800;
+      letter-spacing: .04em;
+      margin: 1.2% 0 1.2%;
+    }
+
+    .rule {
+      width: 92%;
+      height: 1px;
+      background: var(--gold);
+      position: relative;
+      margin: 0 auto 5.2%;
+    }
+
+    .rule:before, .rule:after {
+      content: "";
+      position: absolute;
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--gold);
+      top: -3px;
+    }
+
+    .rule:before { left: 0; }
+    .rule:after { right: 0; }
+
+    .stamps {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: clamp(5px, 1.5vw, 15px);
+      gap: clamp(5px, 2.1cqw, 15px);
+      width: 100%;
+      margin-bottom: 5.3%;
+      flex-wrap: nowrap;
+    }
+
+    .stamp {
+      appearance: none;
+      width: clamp(29px, 5.6vw, 58px);
+      height: clamp(29px, 5.6vw, 58px);
+      width: clamp(29px, 8cqw, 58px);
+      height: clamp(29px, 8cqw, 58px);
+      flex: 0 1 58px;
+      border: 2px solid var(--gold-light);
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: clamp(9px, 1.2vw, 15px);
+      font-size: clamp(9px, 2.1cqw, 15px);
+      font-weight: 700;
+      color: var(--gold-light);
+      font-family: Arial, Helvetica, sans-serif;
+      position: relative;
+      background: transparent;
+      overflow: hidden;
+      padding: 0;
+    }
+
+    .stamps.interactive .stamp { cursor: pointer; transition: transform .15s ease, box-shadow .15s ease; }
+    .stamps.interactive .stamp:hover { transform: translateY(-2px); box-shadow: 0 6px 14px rgba(0,0,0,.35); }
+
+    .stamp.marked {
+      background: radial-gradient(circle, var(--gold-light) 0 53%, var(--gold-dark) 55% 100%);
+      color: var(--ink-a);
+      box-shadow: 0 0 12px rgba(231, 188, 90, 0.53);
+      box-shadow: 0 0 12px color-mix(in srgb, var(--gold-light) 55%, transparent);
+    }
+
+    .stamp.marked .stamp-seal { display: block; }
+    .stamp-seal {
+      display: none;
+      width: 70%;
+      height: 70%;
+      object-fit: contain;
+      pointer-events: none;
+    }
+
+    .stamp.marked:after {
+      content: "";
+    }
+
+    .reward {
+      font-size: clamp(9px, 1.35vw, 17px);
+      font-size: clamp(9px, 2.35cqw, 17px);
+      line-height: 1.55;
+      letter-spacing: .025em;
+      max-width: 95%;
+      margin: 0 auto;
+      text-transform: uppercase;
+    }
+
+    .contact-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      width: 93%;
+      margin-top: auto;
+      margin-bottom: 3%;
+      font-size: clamp(8px, 1.2vw, 15px);
+      font-size: clamp(8px, 2.1cqw, 15px);
+      font-weight: 600;
+      gap: 12px;
+    }
+
+    .contact { display: flex; align-items: center; gap: 8px; white-space: nowrap; }
+    .contact svg {
+      width: clamp(13px, 1.7vw, 21px);
+      height: clamp(13px, 1.7vw, 21px);
+      width: clamp(13px, 2.9cqw, 21px);
+      height: clamp(13px, 2.9cqw, 21px);
+      fill: var(--gold-light);
+      flex-shrink: 0;
+    }
+
+    .instagram {
+      font-size: clamp(9px, 1.3vw, 16px);
+      font-size: clamp(9px, 2.2cqw, 16px);
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 0;
+    }
+
+    .ig-icon {
+      width: 19px;
+      height: 19px;
+      border: 2px solid var(--gold-light);
+      border-radius: 6px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 12px;
+      line-height: 1;
+    }
+
+    /* ===== VISTA CLIENTE (giro) ===== */
+    #client-view {
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      gap: 16px;
+      width: 100%;
+    }
+
+    body[data-role="client"] #client-view { display: flex; }
+
+    .client-identity {
+      display: flex;
+      gap: 16px;
+      align-items: center;
+      background: var(--surface);
+      border: 1px solid var(--surface-border);
+      border-radius: 30px;
+      padding: 8px 18px;
+      font-size: 0.78rem;
+    }
+
+    .client-identity #client-identity-name { font-weight: 700; }
+    .client-identity #client-identity-progress { font-family: 'JetBrains Mono', monospace; color: var(--text-muted); }
+
+    .client-flip-wrap { perspective: 1400px; width: 100%; max-width: 720px; display: block; }
+    .client-flip-card { width: 100%; }
+
+    .client-flip-card {
+      position: relative;
+      transform-style: preserve-3d;
+      transition: transform 0.7s cubic-bezier(0.16, 1, 0.3, 1);
+      cursor: pointer;
+      width: 100%;
+    }
+
+    body:not(.force-motion) .client-flip-card { transition: none; }
+    @media (prefers-reduced-motion: reduce) {
+      body:not(.force-motion) .client-flip-card { transition: none; }
+    }
+
+    .client-flip-card.is-flipped { transform: rotateY(180deg); }
+
+    .client-face {
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
+      width: 100%;
+    }
+
+    .client-face-back { position: absolute; inset: 0; transform: rotateY(180deg); }
+    .client-face .card { width: 100%; }
+
+    .client-flip-hint { font-size: 0.72rem; color: var(--text-muted); font-family: 'JetBrains Mono', monospace; }
+
+    /* ===== FOOTER / TOAST / PRINT ===== */
+    .app-footer {
+      text-align: center;
+      font-size: 0.68rem;
+      color: var(--text-muted);
+      padding: 14px;
+      font-family: 'JetBrains Mono', monospace;
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 24px;
+      right: 24px;
+      background: var(--dark);
+      color: #fff;
+      font-size: 0.78rem;
+      font-weight: 600;
+      padding: 10px 18px;
+      border-radius: 8px;
+      box-shadow: 0 12px 28px rgba(0,0,0,0.35);
+      transform: translateY(100px);
+      opacity: 0;
+      transition: all 0.25s ease;
+      z-index: 999;
+      max-width: 320px;
+    }
+
+    .toast.show { transform: translateY(0); opacity: 1; }
+
+    .print-sheet-container { display: none; }
+
+    @media print {
+      body { background: #fff !important; }
+      header, .sidebar, .stage-toolbar, .app-container, .app-footer, .toast { display: none !important; }
+      .print-sheet-container { display: block !important; }
+      .print-page {
+        page-break-after: always;
+        width: 210mm;
+        height: 297mm;
+        padding: 12mm 15mm;
+        box-sizing: border-box;
+        display: grid;
+        grid-template-columns: repeat(2, 85mm);
+        grid-template-rows: repeat(4, 50.8mm);
+        gap: 6mm 10mm;
+        justify-content: center;
+        align-content: center;
+      }
+      .print-card-item { width: 85mm; height: 50.8mm; overflow: hidden; }
+      .print-card-item .card {
+        transform: scale(0.4462);
+        transform-origin: top left;
+        width: 720px;
+        height: 430px;
+        box-shadow: none;
+        print-color-adjust: exact;
+        -webkit-print-color-adjust: exact;
+      }
+    }
+
+    @media (max-width: 1080px) {
+      .app-container { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body data-role="admin">
+
+  <header>
+    <div class="brand-header">
+      <img class="brand-logo" src="AlbusTech.png" alt="Logo de AlbusTech" onerror="this.style.display='none'">
+      <div>
+        <h1 id="topbar-title">ALBUSTECH</h1>
+        <p>TARJETA DE FIDELIZACIÓN • 8 SERVICIOS • 3 NIVELES</p>
+      </div>
+    </div>
+
+    <div class="header-actions">
+      <nav class="role-toggle" role="group" aria-label="Cambio de vista">
+        <button type="button" class="role-btn active" id="btn-role-admin" aria-pressed="true" onclick="switchRole('admin')">Admin (Editor)</button>
+        <button type="button" class="role-btn" id="btn-role-clients" aria-pressed="false" onclick="switchRole('clients')">Admin clientes</button>
+        <button type="button" class="role-btn" id="btn-role-client" aria-pressed="false" onclick="switchRole('client')">Vista Cliente</button>
+      </nav>
+      <button type="button" class="btn" id="btn-export-front" title="Exportar PNG del frente">PNG Frente</button>
+      <button type="button" class="btn" id="btn-export-back" title="Exportar PNG del dorso">PNG Dorso</button>
+      <button type="button" class="btn btn-primary" id="btn-print" title="Imprimir hoja A4 con 8 tarjetas por cara">Imprimir A4</button>
+    </div>
+  </header>
+
+  <div class="app-container">
+
+    <aside class="sidebar">
+
+      <!-- Configurar beneficios (por nivel) -->
+      <div class="editor-only">
+        <div class="section-title">
+          <span>Configurar beneficios</span>
+          <span class="badge" id="discounts-count">2 premios</span>
+        </div>
+        <div class="card-panel">
+          <p class="panel-copy">Seleccioná el nivel arriba y configurá sus beneficios. Cada nivel tiene sus propios descuentos.</p>
+          <div class="slots-grid" id="admin-slots-grid"></div>
+
+          <div style="margin-top:12px;">
+            <span style="font-size:0.62rem; color:var(--text-muted); font-family:'JetBrains Mono',monospace;">PRESETS RÁPIDOS PARA NIVEL ACTUAL:</span>
+            <div class="presets-row">
+              <button type="button" class="preset-chip" onclick="applyPreset('mock')">Ejemplo (40% y 70%)</button>
+              <button type="button" class="preset-chip" onclick="applyPreset('final')">Solo casilla 8</button>
+              <button type="button" class="preset-chip" onclick="applyPreset('each2')">Cada 2 servicios</button>
+              <button type="button" class="preset-chip" onclick="clearAllDiscounts()">Limpiar todo</button>
+            </div>
+          </div>
+
+          <div class="slot-editor">
+            <label id="editor-slot-label" for="editor-slot-text">EDITAR CASILLA #08</label>
+            <div class="input-row">
+              <input type="text" id="editor-slot-text" maxlength="24" placeholder="Ej: 40% o SERVICIO GRATIS">
+              <button type="button" class="btn" onclick="saveSelectedSlotReward()">Guardar</button>
+              <button type="button" class="btn btn-danger" onclick="removeSelectedSlotReward()" title="Quitar beneficio">✕</button>
+            </div>
+            <div class="quick-tags">
+              <button type="button" class="quick-tag" onclick="setQuickReward('10%')">10%</button>
+              <button type="button" class="quick-tag" onclick="setQuickReward('20%')">20%</button>
+              <button type="button" class="quick-tag" onclick="setQuickReward('30%')">30%</button>
+              <button type="button" class="quick-tag" onclick="setQuickReward('40%')">40%</button>
+              <button type="button" class="quick-tag" onclick="setQuickReward('50%')">50%</button>
+              <button type="button" class="quick-tag" onclick="setQuickReward('70%')">70%</button>
+              <button type="button" class="quick-tag" onclick="setQuickReward('GRATIS')">GRATIS</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Nivel de tarjeta (vista previa) -->
+      <div class="editor-only">
+        <div class="section-title">
+          <span>Nivel de tarjeta (vista previa)</span>
+          <span class="badge">3 niveles</span>
+        </div>
+        <div class="card-panel">
+          <div class="theme-selector">
+            <div class="theme-opt active" role="button" tabindex="0" data-tier="gold" aria-pressed="true" onclick="setPreviewTier('gold')" onkeydown="if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); setPreviewTier('gold'); }">
+              <div class="theme-preview-box" style="background:linear-gradient(135deg,#21180f,#d7a93e);"></div>
+              <div>
+                <div class="title">Nivel 1 · Dorado</div>
+                <div class="desc">Circuitos dorados tipo placa madre</div>
+              </div>
+            </div>
+            <div class="theme-opt" role="button" tabindex="0" data-tier="green" aria-pressed="false" onclick="setPreviewTier('green')" onkeydown="if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); setPreviewTier('green'); }">
+              <div class="theme-preview-box" style="background:linear-gradient(135deg,#0d1811,#3fae63);"></div>
+              <div>
+                <div class="title">Nivel 2 · Verde</div>
+                <div class="desc">Mismo diseño, circuito verde</div>
+              </div>
+            </div>
+            <div class="theme-opt" role="button" tabindex="0" data-tier="violet" aria-pressed="false" onclick="setPreviewTier('violet')" onkeydown="if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); setPreviewTier('violet'); }">
+              <div class="theme-preview-box" style="background:linear-gradient(135deg,#150d1e,#a86ae0);"></div>
+              <div>
+                <div class="title">Nivel 3 · Violeta</div>
+                <div class="desc">Mismo diseño, circuito violeta</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Textos de la tarjeta -->
+      <div class="editor-only">
+        <div class="section-title">
+          <span>Textos de la tarjeta</span>
+          <span class="badge">Dorso</span>
+        </div>
+        <div class="card-panel">
+          <div class="form-group">
+            <label for="input-back-title">TÍTULO DEL DORSO</label>
+            <input type="text" id="input-back-title" maxlength="40" oninput="updateCardText()">
+          </div>
+          <div class="form-group">
+            <label for="input-instruction">TEXTO DE RECOMPENSA (CENTRO DEL DORSO)</label>
+            <input type="text" id="input-instruction" maxlength="90" oninput="updateCardText()">
+          </div>
+        </div>
+      </div>
+
+      <!-- Datos de AlbusTech -->
+      <div class="editor-only">
+        <div class="section-title">
+          <span>Datos de AlbusTech</span>
+          <span class="badge">Personalizable</span>
+        </div>
+        <div class="card-panel">
+          <div class="form-group">
+            <label for="input-shop-name">NOMBRE DEL NEGOCIO</label>
+            <input type="text" id="input-shop-name" maxlength="30" oninput="updateCardText()">
+          </div>
+          <div class="form-group">
+            <label for="input-shop-sub">RUBRO / SUBTÍTULO</label>
+            <input type="text" id="input-shop-sub" maxlength="40" oninput="updateCardText()">
+          </div>
+          <div class="form-group">
+            <label for="input-shop-phone">TELÉFONO</label>
+            <input type="text" id="input-shop-phone" maxlength="30" oninput="updateCardText()">
+          </div>
+          <div class="form-group">
+            <label for="input-shop-addr">DIRECCIÓN</label>
+            <input type="text" id="input-shop-addr" maxlength="60" oninput="updateCardText()">
+          </div>
+          <div class="form-group">
+            <label for="input-shop-ig">INSTAGRAM</label>
+            <input type="text" id="input-shop-ig" maxlength="30" oninput="updateCardText()">
+          </div>
+        </div>
+      </div>
+
+      <!-- General -->
+      <div class="editor-only">
+        <div class="section-title">
+          <span>General</span>
+          <span class="badge">Movimiento</span>
+        </div>
+        <div class="card-panel">
+          <label class="switch-row" for="force-motion-toggle">
+            <input type="checkbox" id="force-motion-toggle" onchange="toggleForceMotion(this.checked)">
+            <span>Mantener animaciones aunque el sistema pida reducirlas</span>
+          </label>
+        </div>
+      </div>
+
+      <!-- Admin clientes -->
+      <div class="clients-only">
+        <div class="section-title">
+          <span>Admin clientes</span>
+          <span class="badge">Local</span>
+        </div>
+        <div class="card-panel">
+          <p class="panel-copy">Seleccioná un cliente y marcá sellos. También podés tocar los círculos de la tarjeta para sellar hasta ahí. Cada cliente tiene su nivel de tarjeta asignado.</p>
+          <div class="input-row" style="margin-bottom:12px;">
+            <input type="text" id="new-client-name" placeholder="Nombre del cliente">
+            <button type="button" class="btn btn-primary" id="btn-add-client" onclick="addClient()">Agregar</button>
+          </div>
+          <div id="clients-list"></div>
+          <p class="panel-copy" id="clients-empty" hidden>No hay clientes todavía.</p>
+          <p class="panel-copy" id="clients-error" hidden style="color:var(--danger);">No se pudo guardar en este navegador.</p>
+
+          <div id="client-detail" hidden>
+            <div class="form-group">
+              <label for="client-name-input">RENOMBRAR</label>
+              <div class="input-row">
+                <input type="text" id="client-name-input">
+                <button type="button" class="btn" onclick="renameClient()">Guardar</button>
+              </div>
+            </div>
+            
+            <div class="form-group">
+              <label>NIVEL DE TARJETA DEL CLIENTE</label>
+              <div class="tier-selector-row">
+                <button type="button" class="tier-btn" data-tier="gold" onclick="setClientTier('gold')" title="Nivel 1 Dorado">Dorado</button>
+                <button type="button" class="tier-btn" data-tier="green" onclick="setClientTier('green')" title="Nivel 2 Verde">Verde</button>
+                <button type="button" class="tier-btn" data-tier="violet" onclick="setClientTier('violet')" title="Nivel 3 Violeta">Violeta</button>
+              </div>
+            </div>
+
+            <div class="stamp-controls">
+              <button type="button" class="btn" id="btn-minus" onclick="stepStamps(-1)">−1 sello</button>
+              <button type="button" class="btn btn-primary" id="btn-plus" onclick="stepStamps(1)">+1 sello</button>
+            </div>
+            <button type="button" class="btn btn-block" style="margin-top:8px;" onclick="resetStamps()">Reiniciar sellos</button>
+            <p class="panel-copy" style="margin-top:10px; text-align:center;">
+              Sellos: <strong id="client-admin-stamp-count">0 / 8</strong>
+            </p>
+          </div>
+        </div>
+      </div>
+
+    </aside>
+
+    <main class="stage">
+
+      <div class="client-status-banner">
+        <div class="progress-bar-wrap">
+          <div class="progress-fill" id="client-progress-fill"></div>
+        </div>
+        <div class="progress-text" id="client-status-text">Sin cliente seleccionado</div>
+      </div>
+
+      <div class="stage-toolbar">
+        <button type="button" class="tab-btn active" id="tab-both" onclick="setViewMode('both')">Ambas caras</button>
+        <button type="button" class="tab-btn" id="tab-front" onclick="setViewMode('front')">Anverso</button>
+        <button type="button" class="tab-btn" id="tab-back" onclick="setViewMode('back')">Reverso (8 casillas)</button>
+      </div>
+
+      <div class="cards-view-wrap" id="cards-container">
+
+        <div class="card-render-wrapper" id="wrap-card-front">
+          <div class="card tier-gold" id="card-front">
+            <svg class="circuit tl" viewBox="0 0 140 90" aria-hidden="true"><path d="M0 18H72L92 2H140M0 36H52L68 22H110M0 55H35L48 68H82"/><circle cx="72" cy="18" r="3"/><circle cx="110" cy="22" r="3"/><circle cx="82" cy="68" r="3"/></svg>
+            <svg class="circuit tr" viewBox="0 0 140 90" aria-hidden="true"><path d="M0 18H72L92 2H140M0 36H52L68 22H110M0 55H35L48 68H82"/><circle cx="72" cy="18" r="3"/><circle cx="110" cy="22" r="3"/><circle cx="82" cy="68" r="3"/></svg>
+            <svg class="circuit bl" viewBox="0 0 140 90" aria-hidden="true"><path d="M0 18H72L92 2H140M0 36H52L68 22H110M0 55H35L48 68H82"/><circle cx="72" cy="18" r="3"/><circle cx="110" cy="22" r="3"/><circle cx="82" cy="68" r="3"/></svg>
+            <svg class="circuit br" viewBox="0 0 140 90" aria-hidden="true"><path d="M0 18H72L92 2H140M0 36H52L68 22H110M0 55H35L48 68H82"/><circle cx="72" cy="18" r="3"/><circle cx="110" cy="22" r="3"/><circle cx="82" cy="68" r="3"/></svg>
+            <div class="front-content">
+              <div class="brand-mark">
+                <svg viewBox="0 0 180 190" fill="none" aria-label="Icono AlbusTech"><rect x="24" y="46" width="132" height="92" rx="5" stroke="var(--gold-light)" stroke-width="4"/><path d="M29 60H151M29 79H151M29 98H151M29 117H151" stroke="var(--gold-light)" stroke-width="3"/><path d="M34 69H57L68 80H88L98 69H126M34 89H51L61 99H82L92 89H145M34 108H63L72 118H102L113 108H146" stroke="var(--gold)" stroke-width="2.5"/><circle cx="57" cy="69" r="3" fill="var(--gold-light)"/><circle cx="126" cy="69" r="3" fill="var(--gold-light)"/><circle cx="51" cy="89" r="3" fill="var(--gold-light)"/><circle cx="145" cy="89" r="3" fill="var(--gold-light)"/><path d="M35 145H145" stroke="var(--gold-light)" stroke-width="3"/><path d="M30 165C64 190 100 126 131 48C149 3 154 0 151 25C147 54 113 126 79 163C61 183 40 184 30 165Z" stroke="var(--gold)" stroke-width="5" stroke-linecap="round"/></svg>
+              </div>
+              <div class="brand-name" id="display-front-title">ALBUSTECH</div>
+              <div class="brand-sub" id="display-front-sub">SERVICIO TÉCNICO</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card-render-wrapper" id="wrap-card-back">
+          <div class="card tier-gold" id="card-back">
+            <svg class="circuit tl" viewBox="0 0 140 90" aria-hidden="true"><path d="M0 18H72L92 2H140M0 36H52L68 22H110M0 55H35L48 68H82"/><circle cx="72" cy="18" r="3"/><circle cx="110" cy="22" r="3"/><circle cx="82" cy="68" r="3"/></svg>
+            <svg class="circuit tr" viewBox="0 0 140 90" aria-hidden="true"><path d="M0 18H72L92 2H140M0 36H52L68 22H110M0 55H35L48 68H82"/><circle cx="72" cy="18" r="3"/><circle cx="110" cy="22" r="3"/><circle cx="82" cy="68" r="3"/></svg>
+            <svg class="circuit bl" viewBox="0 0 140 90" aria-hidden="true"><path d="M0 18H72L92 2H140M0 36H52L68 22H110M0 55H35L48 68H82"/><circle cx="72" cy="18" r="3"/><circle cx="110" cy="22" r="3"/><circle cx="82" cy="68" r="3"/></svg>
+            <svg class="circuit br" viewBox="0 0 140 90" aria-hidden="true"><path d="M0 18H72L92 2H140M0 36H52L68 22H110M0 55H35L48 68H82"/><circle cx="72" cy="18" r="3"/><circle cx="110" cy="22" r="3"/><circle cx="82" cy="68" r="3"/></svg>
+            <div class="back-content">
+              <div class="back-title" id="display-back-title">TARJETA DE FIDELIZACIÓN</div>
+              <div class="rule"></div>
+              <div class="stamps" id="display-slots"></div>
+              <div class="reward" id="display-back-instruction"></div>
+              <div class="contact-row">
+                <div class="contact">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a8 8 0 0 0-8 8c0 6 8 13 8 13s8-7 8-13a8 8 0 0 0-8-8zm0 11a3 3 0 1 1 0-6 3 3 0 0 1 0 6z"/></svg>
+                  <span id="display-back-addr"></span>
+                </div>
+                <div class="contact">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.6 10.8a15.5 15.5 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.24c1.1.36 2.3.55 3.6.55a1 1 0 0 1 1 1V20a1 1 0 0 1-1 1C10.6 21 3 13.4 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.3.2 2.5.55 3.6a1 1 0 0 1-.25 1z"/></svg>
+                  <span id="display-back-phone"></span>
+                </div>
+              </div>
+              <div class="instagram"><span class="ig-icon">◎</span><span id="display-back-ig"></span></div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+
+      <section id="client-view" aria-label="Tarjeta del cliente">
+        <div class="client-identity">
+          <span id="client-identity-name">Sin cliente seleccionado</span>
+          <span id="client-identity-progress"></span>
+        </div>
+
+        <div class="client-flip-wrap">
+          <div class="client-flip-card" id="client-flip-card" role="button" tabindex="0" aria-pressed="false" aria-label="Girar tarjeta para ver los sellos">
+            <div class="client-face client-face-front">
+              <div class="card tier-gold" id="client-card-front">
+                <svg class="circuit tl" viewBox="0 0 140 90" aria-hidden="true"><path d="M0 18H72L92 2H140M0 36H52L68 22H110M0 55H35L48 68H82"/><circle cx="72" cy="18" r="3"/><circle cx="110" cy="22" r="3"/><circle cx="82" cy="68" r="3"/></svg>
+                <svg class="circuit tr" viewBox="0 0 140 90" aria-hidden="true"><path d="M0 18H72L92 2H140M0 36H52L68 22H110M0 55H35L48 68H82"/><circle cx="72" cy="18" r="3"/><circle cx="110" cy="22" r="3"/><circle cx="82" cy="68" r="3"/></svg>
+                <svg class="circuit bl" viewBox="0 0 140 90" aria-hidden="true"><path d="M0 18H72L92 2H140M0 36H52L68 22H110M0 55H35L48 68H82"/><circle cx="72" cy="18" r="3"/><circle cx="110" cy="22" r="3"/><circle cx="82" cy="68" r="3"/></svg>
+                <svg class="circuit br" viewBox="0 0 140 90" aria-hidden="true"><path d="M0 18H72L92 2H140M0 36H52L68 22H110M0 55H35L48 68H82"/><circle cx="72" cy="18" r="3"/><circle cx="110" cy="22" r="3"/><circle cx="82" cy="68" r="3"/></svg>
+                <div class="front-content">
+                  <div class="brand-mark">
+                    <svg viewBox="0 0 180 190" fill="none" aria-label="Icono AlbusTech"><rect x="24" y="46" width="132" height="92" rx="5" stroke="var(--gold-light)" stroke-width="4"/><path d="M29 60H151M29 79H151M29 98H151M29 117H151" stroke="var(--gold-light)" stroke-width="3"/><path d="M34 69H57L68 80H88L98 69H126M34 89H51L61 99H82L92 89H145M34 108H63L72 118H102L113 108H146" stroke="var(--gold)" stroke-width="2.5"/><circle cx="57" cy="69" r="3" fill="var(--gold-light)"/><circle cx="126" cy="69" r="3" fill="var(--gold-light)"/><circle cx="51" cy="89" r="3" fill="var(--gold-light)"/><circle cx="145" cy="89" r="3" fill="var(--gold-light)"/><path d="M35 145H145" stroke="var(--gold-light)" stroke-width="3"/><path d="M30 165C64 190 100 126 131 48C149 3 154 0 151 25C147 54 113 126 79 163C61 183 40 184 30 165Z" stroke="var(--gold)" stroke-width="5" stroke-linecap="round"/></svg>
+                  </div>
+                  <div class="brand-name" id="client-front-title">ALBUSTECH</div>
+                  <div class="brand-sub" id="client-front-sub">SERVICIO TÉCNICO</div>
+                </div>
+              </div>
+            </div>
+
+            <div class="client-face client-face-back">
+              <div class="card tier-gold" id="client-card-back">
+                <svg class="circuit tl" viewBox="0 0 140 90" aria-hidden="true"><path d="M0 18H72L92 2H140M0 36H52L68 22H110M0 55H35L48 68H82"/><circle cx="72" cy="18" r="3"/><circle cx="110" cy="22" r="3"/><circle cx="82" cy="68" r="3"/></svg>
+                <svg class="circuit tr" viewBox="0 0 140 90" aria-hidden="true"><path d="M0 18H72L92 2H140M0 36H52L68 22H110M0 55H35L48 68H82"/><circle cx="72" cy="18" r="3"/><circle cx="110" cy="22" r="3"/><circle cx="82" cy="68" r="3"/></svg>
+                <svg class="circuit bl" viewBox="0 0 140 90" aria-hidden="true"><path d="M0 18H72L92 2H140M0 36H52L68 22H110M0 55H35L48 68H82"/><circle cx="72" cy="18" r="3"/><circle cx="110" cy="22" r="3"/><circle cx="82" cy="68" r="3"/></svg>
+                <svg class="circuit br" viewBox="0 0 140 90" aria-hidden="true"><path d="M0 18H72L92 2H140M0 36H52L68 22H110M0 55H35L48 68H82"/><circle cx="72" cy="18" r="3"/><circle cx="110" cy="22" r="3"/><circle cx="82" cy="68" r="3"/></svg>
+                <div class="back-content">
+                  <div class="back-title" id="client-back-title">TARJETA DE FIDELIZACIÓN</div>
+                  <div class="rule"></div>
+                  <div class="stamps" id="client-slots"></div>
+                  <div class="reward" id="client-back-instruction"></div>
+                  <div class="contact-row">
+                    <div class="contact">
+                      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a8 8 0 0 0-8 8c0 6 8 13 8 13s8-7 8-13a8 8 0 0 0-8-8zm0 11a3 3 0 1 1 0-6 3 3 0 0 1 0 6z"/></svg>
+                      <span id="client-back-addr"></span>
+                    </div>
+                    <div class="contact">
+                      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.6 10.8a15.5 15.5 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.24c1.1.36 2.3.55 3.6.55a1 1 0 0 1 1 1V20a1 1 0 0 1-1 1C10.6 21 3 13.4 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.3.2 2.5.55 3.6a1 1 0 0 1-.25 1z"/></svg>
+                      <span id="client-back-phone"></span>
+                    </div>
+                  </div>
+                  <div class="instagram"><span class="ig-icon">◎</span><span id="client-back-ig"></span></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <button type="button" class="btn" id="client-flip-btn" aria-pressed="false">Ver mis sellos</button>
+        <p class="client-flip-hint" id="client-flip-hint">Pulsá la tarjeta o usá el botón para girarla.</p>
+      </section>
+
+    </main>
+  </div>
+
+  <footer class="app-footer">Prototipo local. Sin cuentas reales ni sincronización entre dispositivos.</footer>
+
+  <div class="print-sheet-container" id="print-sheet">
+    <div class="print-page" id="print-page-front"></div>
+    <div class="print-page" id="print-page-back"></div>
+  </div>
+
+  <canvas id="export-canvas" width="1080" height="645" style="display:none;"></canvas>
+  <div class="toast" id="toast-msg">Mensaje</div>
+
+  <script>
+    'use strict';
+
+    const STORAGE_KEY = 'albustech_card_v2';
+    const TOTAL_SLOTS = 8;
+
+    // Colores por nivel
+    const TIER_COLORS = {
+      gold:   { gold: '#d7a93e', light: '#f1cf75', dark: '#b98727', ink: '#17110c', inkA: '#0b0500', inkB: '#0f0904', ring: '#251b11' },
+      green:  { gold: '#3fae63', light: '#93f0b4', dark: '#2e8a4d', ink: '#0d1811', inkA: '#010905', inkB: '#050f09', ring: '#12251a' },
+      violet: { gold: '#a86ae0', light: '#e3b8ff', dark: '#8747bd', ink: '#150d1e', inkA: '#090112', inkB: '#0d0518', ring: '#241536' }
+    };
+
+    // SVG del sello original (albustech.svg) - para referencia
+    const SEAL_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400" width="400" height="400"><defs><path id="topArc" d="M 62,200 A 138,138 0 1,1 338,200" /><path id="bottomArc" d="M 52,200 A 148,148 0 0,0 348,200" /><mask id="orbitCut"><rect x="0" y="0" width="400" height="400" fill="white" /><ellipse cx="200" cy="200" rx="34" ry="86" transform="rotate(32 200 200)" fill="black" /></mask></defs><g fill="none" stroke="currentColor"><circle cx="200" cy="200" r="186" stroke-width="6" /><circle cx="200" cy="200" r="176" stroke-width="1.5" /><circle cx="200" cy="200" r="112" stroke-width="2.5" /><circle cx="62" cy="200" r="3" fill="currentColor" stroke="none" /><circle cx="338" cy="200" r="3" fill="currentColor" stroke="none" /><g fill="currentColor" stroke="none" font-family="&apos;Segoe UI&apos;, Roboto, Helvetica, Arial, sans-serif" font-weight="800"><text font-size="25" letter-spacing="7"><textPath href="#topArc" startOffset="50%" text-anchor="middle">ALBUSTECH</textPath></text><text font-size="14.5" font-weight="600" letter-spacing="4.5"><textPath href="#bottomArc" startOffset="50%" text-anchor="middle">SERVICIO TÉCNICO</textPath></text></g><g transform="translate(0, 2)"><g mask="url(#orbitCut)"><rect x="142" y="156" width="116" height="72" rx="7" stroke-width="4.5" /><rect x="149" y="163" width="102" height="58" rx="3" stroke-width="1.5" /><g stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="149,176 172,176 182,186 196,186" /><circle cx="198" cy="186" r="2.2" fill="currentColor" /><polyline points="149,192 166,192 174,200 186,200" /><circle cx="188" cy="200" r="2.2" fill="currentColor" /><polyline points="149,208 164,208 170,213" /><circle cx="172" cy="213" r="2.2" fill="currentColor" /><polyline points="251,182 232,182 224,190" /><circle cx="222" cy="190" r="2.2" fill="currentColor" /><polyline points="251,202 228,202 218,212 206,212" /><circle cx="204" cy="212" r="2.2" fill="currentColor" /></g><path d="M 191,228 L 188,241 M 209,228 L 212,241" stroke-width="4" stroke-linecap="round" /><path d="M 172,242 L 228,242" stroke-width="4.5" stroke-linecap="round" /></g><path d="M 226,125 C 246,133 238,176 212,216 C 186,256 156,278 144,268 C 138,263 141,248 150,230" stroke-width="4.5" stroke-linecap="round" /><path d="M 226,125 C 218,122 206,130 194,144" stroke-width="3" stroke-linecap="round" /></g></g></svg>`;
+
+    // Sello optimizado para visibilidad: versión blanca/negra de alto contraste
+    // Usa el mismo diseño pero relleno blanco con trazo del color del tier
+    const SEAL_SVG_WHITE = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400" width="400" height="400"><defs><path id="topArc" d="M 62,200 A 138,138 0 1,1 338,200" /><path id="bottomArc" d="M 52,200 A 148,148 0 0,0 348,200" /><mask id="orbitCut"><rect x="0" y="0" width="400" height="400" fill="white" /><ellipse cx="200" cy="200" rx="34" ry="86" transform="rotate(32 200 200)" fill="black" /></mask></defs><g fill="none" stroke="{COLOR}" stroke-width="6"><circle cx="200" cy="200" r="186" /><circle cx="200" cy="200" r="176" stroke-width="1.5" /><circle cx="200" cy="200" r="112" stroke-width="2.5" /></g><g fill="{COLOR}" stroke="none" font-family="Arial Black, Arial, sans-serif" font-weight="900"><text font-size="28" letter-spacing="8"><textPath href="#topArc" startOffset="50%" text-anchor="middle">ALBUSTECH</textPath></text><text font-size="16" font-weight="700" letter-spacing="5"><textPath href="#bottomArc" startOffset="50%" text-anchor="middle">SERVICIO TÉCNICO</textPath></text></g><g transform="translate(0, 2)"><g mask="url(#orbitCut)"><rect x="142" y="156" width="116" height="72" rx="7" stroke="{COLOR}" stroke-width="4.5" fill="white" /><rect x="149" y="163" width="102" height="58" rx="3" stroke="{COLOR}" stroke-width="1.5" fill="white" /><g stroke="{COLOR}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"><polyline points="149,176 172,176 182,186 196,186" /><circle cx="198" cy="186" r="2.2" fill="{COLOR}" /><polyline points="149,192 166,192 174,200 186,200" /><circle cx="188" cy="200" r="2.2" fill="{COLOR}" /><polyline points="149,208 164,208 170,213" /><circle cx="172" cy="213" r="2.2" fill="{COLOR}" /><polyline points="251,182 232,182 224,190" /><circle cx="222" cy="190" r="2.2" fill="{COLOR}" /><polyline points="251,202 228,202 218,212 206,212" /><circle cx="204" cy="212" r="2.2" fill="{COLOR}" /></g></g><path d="M 226,125 C 246,133 238,176 212,216 C 186,256 156,278 144,268 C 138,263 141,248 150,230" stroke="{COLOR}" stroke-width="4.5" stroke-linecap="round" fill="none"/><path d="M 226,125 C 218,122 206,130 194,144" stroke="{COLOR}" stroke-width="3" stroke-linecap="round" fill="none"/></g></svg>`;
+
+    const BRAND_MARK_SVG = '<svg xmlns="http://www.w3.org/2000/svg" width="360" height="380" viewBox="0 0 180 190" fill="none"><rect x="24" y="46" width="132" height="92" rx="5" stroke="{LIGHT}" stroke-width="4"/><path d="M29 60H151M29 79H151M29 98H151M29 117H151" stroke="{LIGHT}" stroke-width="3"/><path d="M34 69H57L68 80H88L98 69H126M34 89H51L61 99H82L92 89H145M34 108H63L72 118H102L113 108H146" stroke="{GOLD}" stroke-width="2.5"/><circle cx="57" cy="69" r="3" fill="{LIGHT}"/><circle cx="126" cy="69" r="3" fill="{LIGHT}"/><circle cx="51" cy="89" r="3" fill="{LIGHT}"/><circle cx="145" cy="89" r="3" fill="{LIGHT}"/><path d="M35 145H145" stroke="{LIGHT}" stroke-width="3"/><path d="M30 165C64 190 100 126 131 48C149 3 154 0 151 25C147 54 113 126 79 163C61 183 40 184 30 165Z" stroke="{GOLD}" stroke-width="5" stroke-linecap="round"/></svg>';
+
+    const CIRCUIT_SVG = '<svg xmlns="http://www.w3.org/2000/svg" width="280" height="180" viewBox="0 0 140 90"><path d="M0 18H72L92 2H140M0 36H52L68 22H110M0 55H35L48 68H82" stroke="{GOLD}" fill="none" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="72" cy="18" r="3" fill="{GOLD}"/><circle cx="110" cy="22" r="3" fill="{GOLD}"/><circle cx="82" cy="68" r="3" fill="{GOLD}"/></svg>';
+
+    const DEFAULT_STATE = {
+      role: 'admin',
+      tier: 'gold', // nivel de vista previa en editor
+      viewMode: 'both',
+      forceMotion: false,
+      selectedSlot: 8,
+      selectedClientId: 1,
+      cardCopy: {
+        backTitle: 'TARJETA DE FIDELIZACIÓN',
+        instruction: 'ACUMULA 8 SELLOS Y OBTÉN UN DESCUENTO ESPECIAL EN TU PRÓXIMO SERVICIO'
+      },
+      // Cada nivel tiene sus propios beneficios
+      discountsByTier: {
+        gold:   { 4: '40%', 8: '70%' },
+        green:  { 3: '20%', 6: '35%', 8: '50%' },
+        violet: { 2: '15%', 4: '30%', 6: '45%', 8: 'SERVICIO GRATIS' }
+      },
+      clients: [{ id: 1, name: 'Cliente demo', stamps: 0, tier: 'gold' }],
+      shop: {
+        name: 'ALBUSTECH',
+        sub: 'SERVICIO TÉCNICO',
+        phone: '+54 9 2314-571476',
+        addr: 'Cooperativa 26, Bolívar',
+        ig: 'ALBUSTECHST'
+      }
+    };
+
+    function clampStamps(value) {
+      return Math.max(0, Math.min(TOTAL_SLOTS, Number(value) || 0));
+    }
+
+    function loadState() {
+      const fallback = JSON.parse(JSON.stringify(DEFAULT_STATE));
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY) || localStorage.getItem('albustech_card_v1') || localStorage.getItem('albustech_loyalty_card_v3') || localStorage.getItem('as_de_picas_loyalty_card_v2');
+        if (!raw) return fallback;
+        const saved = JSON.parse(raw);
+        const merged = Object.assign({}, fallback, saved);
+        merged.cardCopy = Object.assign({}, fallback.cardCopy, saved.cardCopy || {});
+        merged.shop = Object.assign({}, fallback.shop, saved.shop || {});
+        if (!['gold', 'green', 'violet'].includes(merged.tier)) {
+          merged.tier = { bicolor: 'gold', white: 'green', noir: 'violet' }[merged.theme] || 'gold';
+        }
+        if (!Array.isArray(merged.clients) || merged.clients.length === 0) {
+          merged.clients = [{ id: 1, name: 'Cliente demo', stamps: 0, tier: 'gold' }];
+        } else {
+          merged.clients = merged.clients.map((c, i) => ({
+            id: Number(c.id) || i + 1,
+            name: String(c.name || '').trim() || 'Cliente ' + (i + 1),
+            stamps: clampStamps(c.stamps),
+            tier: ['gold','green','violet'].includes(c.tier) ? c.tier : 'gold'
+          }));
+        }
+        if (!merged.clients.some(c => c.id === merged.selectedClientId)) {
+          merged.selectedClientId = merged.clients[0].id;
+        }
+        if (typeof merged.discountsByTier !== 'object' || merged.discountsByTier === null) {
+          merged.discountsByTier = JSON.parse(JSON.stringify(fallback.discountsByTier));
+        } else {
+          ['gold','green','violet'].forEach(t => {
+            if (!merged.discountsByTier[t]) merged.discountsByTier[t] = {};
+            Object.keys(merged.discountsByTier[t]).forEach(k => {
+              const n = Number(k);
+              if (!Number.isInteger(n) || n < 1 || n > TOTAL_SLOTS) delete merged.discountsByTier[t][k];
+            });
+          });
+        }
+        if (typeof merged.discounts === 'object' && merged.discounts !== null) {
+          Object.keys(merged.discounts).forEach(k => {
+            const n = Number(k);
+            if (Number.isInteger(n) && n >= 1 && n <= TOTAL_SLOTS) {
+              merged.discountsByTier.gold[n] = merged.discounts[n];
+            }
+          });
+        }
+        merged.selectedSlot = Math.min(TOTAL_SLOTS, Math.max(1, Number(merged.selectedSlot) || TOTAL_SLOTS));
+        merged.viewMode = ['both', 'front', 'back'].includes(merged.viewMode) ? merged.viewMode : 'both';
+        merged.role = ['admin', 'clients', 'client'].includes(merged.role) ? merged.role : 'admin';
+        return merged;
+      } catch (e) {
+        return fallback;
+      }
+    }
+
+    let state = loadState();
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        const err = document.getElementById('clients-error');
+        if (err) err.hidden = true;
+        return true;
+      } catch (e) {
+        const err = document.getElementById('clients-error');
+        if (err) err.hidden = false;
+        return false;
+      }
+    }
+
+    function getActiveClient() {
+      return state.clients.find(c => c.id === state.selectedClientId) || null;
+    }
+
+    function getClientDiscounts(client) {
+      const t = (client && client.tier) || state.tier;
+      return state.discountsByTier[t] || {};
+    }
+
+    function getVisibleStamps() {
+      if (state.role === 'admin') return 0;
+      const c = getActiveClient();
+      return c ? c.stamps : 0;
+    }
+
+    function setActiveStamps(value) {
+      const c = getActiveClient();
+      if (c) c.stamps = clampStamps(value);
+    }
+
+    /* ===== Roles ===== */
+    function switchRole(role) {
+      state.role = ['admin', 'clients', 'client'].includes(role) ? role : 'admin';
+      document.body.dataset.role = state.role;
+
+      ['admin', 'clients', 'client'].forEach(id => {
+        const btn = document.getElementById('btn-role-' + id);
+        if (!btn) return;
+        const active = id === state.role;
+        btn.classList.toggle('active', active);
+        btn.setAttribute('aria-pressed', String(active));
+      });
+
+      renderClients();
+      renderAdminSlots();
+      renderCardSlots();
+      updateStatusBanner();
+
+      // En Admin Clientes, la preview refleja el tier del cliente activo.
+      // En Admin (editor), la preview refleja el nivel seleccionado para editar.
+      if (state.role === 'clients') {
+        updatePreviewForActiveClient();
+      } else {
+        if (state.role === 'admin') applyTierToPreviewCards(state.tier);
+        setViewMode(state.viewMode);
+      }
+
+      if (state.role === 'client') {
+        toggleClientFlip(false);
+      }
+
+      const messages = {
+        admin: 'Admin (Editor): edición activa. Los sellos no se muestran acá.',
+        clients: 'Admin clientes: seleccioná un cliente y marcá sellos.',
+        client: 'Vista cliente: solo lectura. Girá la tarjeta para ver los sellos.'
+      };
+      showToast(messages[state.role]);
+      saveState();
+    }
+
+    /* ===== Niveles (vista previa en editor) ===== */
+    function setPreviewTier(tier) {
+      state.tier = ['gold', 'green', 'violet'].includes(tier) ? tier : 'gold';
+      applyTierToPreviewCards(state.tier);
+      document.querySelectorAll('.theme-opt').forEach(opt => {
+        const active = opt.dataset.tier === state.tier;
+        opt.classList.toggle('active', active);
+        opt.setAttribute('aria-pressed', String(active));
+      });
+      const names = { gold: 'Nivel 1 · Dorado', green: 'Nivel 2 · Verde', violet: 'Nivel 3 · Violeta' };
+      showToast('Vista previa: ' + names[state.tier]);
+      // Refrescar editor para mostrar los beneficios del nivel seleccionado
+      const input = document.getElementById('editor-slot-text');
+      if (input) input.value = (state.discountsByTier[state.tier] || {})[state.selectedSlot] || '';
+      renderAdminSlots();
+      renderCardSlots();
+      saveState();
+    }
+
+    function applyTierToPreviewCards(tier) {
+      // Aplica el tier a las tarjetas de vista previa (stage) - NO a las de vista cliente
+      document.querySelectorAll('.card:not(.client-face .card)').forEach(card => {
+        card.classList.remove('tier-gold', 'tier-green', 'tier-violet');
+        card.classList.add('tier-' + tier);
+      });
+    }
+
+    function applyTierToClientCards(tier) {
+      document.querySelectorAll('.client-face .card').forEach(card => {
+        card.classList.remove('tier-gold', 'tier-green', 'tier-violet');
+        card.classList.add('tier-' + tier);
+      });
+    }
+
+    function syncCardTiers() {
+      const ctx = getPreviewContext();
+      if (state.role === 'admin') {
+        applyTierToPreviewCards(state.tier);
+      } else {
+        // Admin clientes y Vista cliente: mostrar el nivel del cliente activo
+        applyTierToPreviewCards(ctx.tier);
+      }
+      // La vista cliente siempre muestra el nivel del cliente activo
+      const client = getActiveClient();
+      applyTierToClientCards(client ? client.tier : state.tier);
+    }
+
+    function updatePreviewForActiveClient() {
+      // En Admin Clientes: la preview refleja el tier del cliente seleccionado
+      syncCardTiers();
+      renderCardSlots(); // re-render stamps con los descuentos del tier del cliente
+    }
+
+    function setViewMode(mode) {
+      state.viewMode = ['both', 'front', 'back'].includes(mode) ? mode : 'both';
+      const wrapFront = document.getElementById('wrap-card-front');
+      const wrapBack = document.getElementById('wrap-card-back');
+      if (wrapFront) wrapFront.style.display = state.viewMode !== 'back' ? 'block' : 'none';
+      if (wrapBack) wrapBack.style.display = state.viewMode !== 'front' ? 'block' : 'none';
+      document.querySelectorAll('.tab-btn').forEach(btn => {
+        const active = btn.id === 'tab-' + state.viewMode;
+        btn.classList.toggle('active', active);
+        btn.setAttribute('aria-pressed', String(active));
+      });
+      saveState();
+    }
+
+    function toggleForceMotion(enabled) {
+      state.forceMotion = Boolean(enabled);
+      document.body.classList.toggle('force-motion', state.forceMotion);
+      showToast(state.forceMotion ? 'Animaciones activadas' : 'Se respeta la preferencia del sistema');
+      saveState();
+    }
+
+    /* ===== Render tarjetas ===== */
+    function buildStamp(num, interactive, discounts, tierForSeal) {
+      const reward = discounts[num] || '';
+      const isStamped = num <= getVisibleStamps();
+
+      const el = document.createElement(interactive ? 'button' : 'div');
+      if (interactive) el.type = 'button';
+      el.className = 'stamp' + (isStamped ? ' marked' : '');
+      el.setAttribute('aria-label',
+        'Casilla ' + num +
+        (reward ? ', beneficio ' + reward : '') +
+        (isStamped ? ', sellada' : ', sin sellar'));
+
+      if (!isStamped && reward) el.textContent = reward;
+      if (isStamped) {
+        const img = document.createElement('img');
+        img.className = 'stamp-seal';
+        // Sello blanco de alto contraste, coloreado por el tier que se está mostrando
+        const tier = tierForSeal || (getActiveClient() ? getActiveClient().tier : state.tier);
+        const tierColor = TIER_COLORS[tier] || TIER_COLORS.gold;
+        const sealSvg = SEAL_SVG_WHITE.replace(/{COLOR}/g, tierColor.gold);
+        img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(sealSvg);
+        img.alt = 'Sello AlbusTech';
+        img.draggable = false;
+        el.appendChild(img);
+      }
+      if (interactive) el.title = 'Casilla ' + num + (isStamped ? ' · clic para quitar sello' : ' · clic para sellar hasta acá');
+
+      if (interactive) {
+        el.onclick = () => {
+          if (state.role === 'admin') selectSlot(num);
+          else setStampsFromSlot(num);
+        };
+      }
+      return el;
+    }
+
+    function getPreviewContext() {
+      // Admin (editor): configura el nivel seleccionado en el editor.
+      // Admin clientes / Vista cliente: reflejan el nivel asignado al cliente activo.
+      if (state.role === 'admin') {
+        return { tier: state.tier, discounts: state.discountsByTier[state.tier] || {} };
+      }
+      const activeClient = getActiveClient();
+      const tier = activeClient ? activeClient.tier : state.tier;
+      return { tier, discounts: state.discountsByTier[tier] || {} };
+    }
+
+    function renderCardSlots() {
+      const displayGrid = document.getElementById('display-slots');
+      const clientGrid = document.getElementById('client-slots');
+      const ctx = getPreviewContext();
+
+      if (displayGrid) {
+        displayGrid.innerHTML = '';
+        displayGrid.classList.toggle('interactive', state.role === 'clients');
+        for (let i = 1; i <= TOTAL_SLOTS; i++) {
+          displayGrid.appendChild(buildStamp(i, state.role === 'clients', ctx.discounts, ctx.tier));
+        }
+      }
+
+      if (clientGrid) {
+        clientGrid.innerHTML = '';
+        for (let i = 1; i <= TOTAL_SLOTS; i++) {
+          clientGrid.appendChild(buildStamp(i, false, ctx.discounts, ctx.tier));
+        }
+      }
+
+      updateStatusBanner();
+    }
+
+    function renderAdminSlots() {
+      const grid = document.getElementById('admin-slots-grid');
+      if (!grid) return;
+      grid.innerHTML = '';
+
+      const currentDiscounts = state.discountsByTier[state.tier] || {};
+
+      for (let i = 1; i <= TOTAL_SLOTS; i++) {
+        const reward = currentDiscounts[i];
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'slot-toggle-btn';
+        if (reward) btn.classList.add('has-discount');
+        if (state.selectedSlot === i) btn.classList.add('active-editing');
+        btn.setAttribute('aria-label', 'Editar casilla ' + i + (reward ? ', beneficio ' + reward : ''));
+
+        const num = document.createElement('span');
+        num.className = 'slot-num';
+        num.textContent = (i < 10 ? '0' : '') + i;
+        btn.appendChild(num);
+
+        const tag = document.createElement('span');
+        tag.className = 'slot-tag';
+        tag.textContent = reward || '—';
+        btn.appendChild(tag);
+
+        btn.onclick = () => selectSlot(i);
+        grid.appendChild(btn);
+      }
+
+      const count = Object.keys(currentDiscounts).length;
+      const badge = document.getElementById('discounts-count');
+      if (badge) badge.textContent = count === 1 ? '1 premio' : count + ' premios';
+    }
+
+    /* ===== Textos ===== */
+    function updateCardText() {
+      state.shop.name = document.getElementById('input-shop-name').value;
+      state.shop.sub = document.getElementById('input-shop-sub').value;
+      state.shop.phone = document.getElementById('input-shop-phone').value;
+      state.shop.addr = document.getElementById('input-shop-addr').value;
+      state.shop.ig = document.getElementById('input-shop-ig').value;
+      state.cardCopy.backTitle = document.getElementById('input-back-title').value;
+      state.cardCopy.instruction = document.getElementById('input-instruction').value;
+      applyCardText();
+      saveState();
+    }
+
+    function escapeHtml(str) {
+      return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    }
+
+    function applyCardText() {
+      const set = (id, value) => {
+        const el = document.getElementById(id);
+        if (el) el.textContent = value;
+      };
+      setInstruction('display-back-instruction', state.cardCopy.instruction);
+      setInstruction('client-back-instruction', state.cardCopy.instruction);
+      set('topbar-title', state.shop.name);
+      set('display-front-title', state.shop.name);
+      set('display-front-sub', state.shop.sub);
+      set('client-front-title', state.shop.name);
+      set('client-front-sub', state.shop.sub);
+      set('display-back-title', state.cardCopy.backTitle);
+      set('client-back-title', state.cardCopy.backTitle);
+      set('display-back-addr', state.shop.addr);
+      set('client-back-addr', state.shop.addr);
+      set('display-back-phone', state.shop.phone);
+      set('client-back-phone', state.shop.phone);
+      set('display-back-ig', state.shop.ig);
+      set('client-back-ig', state.shop.ig);
+    }
+
+    function setInstruction(id, text) {
+      const el = document.getElementById(id);
+      if (!el) return;
+      el.innerHTML = escapeHtml(text).replace(/(EN TU PRÓXIMO SERVICIO)/i, '<br>$1');
+    }
+
+    function populateInputs() {
+      document.getElementById('input-shop-name').value = state.shop.name;
+      document.getElementById('input-shop-sub').value = state.shop.sub;
+      document.getElementById('input-shop-phone').value = state.shop.phone;
+      document.getElementById('input-shop-addr').value = state.shop.addr;
+      document.getElementById('input-shop-ig').value = state.shop.ig;
+      document.getElementById('input-back-title').value = state.cardCopy.backTitle;
+      document.getElementById('input-instruction').value = state.cardCopy.instruction;
+      const motion = document.getElementById('force-motion-toggle');
+      if (motion) motion.checked = Boolean(state.forceMotion);
+      document.body.classList.toggle('force-motion', Boolean(state.forceMotion));
+      applyCardText();
+    }
+
+    /* ===== Estado del cliente ===== */
+    function updateStatusBanner() {
+      const stamps = state.role === 'admin' ? 0 : getVisibleStamps();
+      const client = getActiveClient();
+      const fill = document.getElementById('client-progress-fill');
+      const text = document.getElementById('client-status-text');
+      if (fill) fill.style.width = Math.min(100, Math.round((stamps / TOTAL_SLOTS) * 100)) + '%';
+      if (!text) return;
+
+      if (state.role === 'admin') {
+        text.textContent = 'Vista de edición · ' + TOTAL_SLOTS + ' casillas';
+      } else if (!client) {
+        text.textContent = 'Sin cliente seleccionado. Agregá uno en Admin clientes.';
+      } else if (stamps >= TOTAL_SLOTS) {
+        const clientDiscounts = getClientDiscounts(client);
+        text.textContent = '¡Listo! ' + client.name + ': ' + TOTAL_SLOTS + ' de ' + TOTAL_SLOTS + ' servicios. Canjeá tu ' + (clientDiscounts[TOTAL_SLOTS] || 'premio final');
+      } else {
+        text.textContent = client.name + ': ' + stamps + ' de ' + TOTAL_SLOTS + ' servicios';
+      }
+
+      const nameEl = document.getElementById('client-identity-name');
+      const progressEl = document.getElementById('client-identity-progress');
+      if (nameEl) nameEl.textContent = client ? 'Cliente: ' + client.name : 'Sin cliente seleccionado';
+      if (progressEl) progressEl.textContent = client ? stamps + ' de ' + TOTAL_SLOTS + ' sellos' : '';
+    }
+
+    /* ===== Clientes ===== */
+    function nextClientId() {
+      return state.clients.reduce((max, c) => Math.max(max, c.id), 0) + 1;
+    }
+
+    function renderClients() {
+      const list = document.getElementById('clients-list');
+      if (!list) return;
+      const empty = document.getElementById('clients-empty');
+      const detail = document.getElementById('client-detail');
+      const nameInput = document.getElementById('client-name-input');
+      const countEl = document.getElementById('client-admin-stamp-count');
+
+      if (empty) empty.hidden = state.clients.length > 0;
+      list.innerHTML = '';
+
+      state.clients.forEach(client => {
+        const tierNames = { gold: 'Dorado', green: 'Verde', violet: 'Violeta' };
+        const row = document.createElement('div');
+        row.className = 'client-row' + (client.id === state.selectedClientId ? ' is-active' : '');
+
+        const select = document.createElement('button');
+        select.type = 'button';
+        select.className = 'client-select-btn';
+        select.setAttribute('aria-label', 'Seleccionar a ' + client.name + ', ' + client.stamps + ' de ' + TOTAL_SLOTS + ' sellos');
+
+        const nameEl = document.createElement('span');
+        nameEl.className = 'client-row-name';
+        nameEl.textContent = client.name + ' [' + tierNames[client.tier] + ']';
+
+        const progressEl = document.createElement('span');
+        progressEl.className = 'client-row-progress';
+        progressEl.textContent = client.stamps + ' / ' + TOTAL_SLOTS;
+
+        select.appendChild(nameEl);
+        select.appendChild(progressEl);
+        select.onclick = () => selectClient(client.id);
+
+        const remove = document.createElement('button');
+        remove.type = 'button';
+        remove.className = 'btn btn-danger';
+        remove.textContent = 'Quitar';
+        remove.setAttribute('aria-label', 'Quitar a ' + client.name);
+        remove.onclick = () => deleteClient(client.id);
+
+        row.appendChild(select);
+        row.appendChild(remove);
+        list.appendChild(row);
+      });
+
+      const active = getActiveClient();
+      if (detail) detail.hidden = !active;
+      if (nameInput && active) nameInput.value = active.name;
+      if (countEl) countEl.textContent = (active ? active.stamps : 0) + ' / ' + TOTAL_SLOTS;
+      updateClientTierButtons(active);
+    }
+
+    function updateClientTierButtons(client) {
+      ['gold','green','violet'].forEach(t => {
+        const btn = document.querySelector('.tier-btn[data-tier="' + t + '"]');
+        if (btn) {
+          btn.classList.toggle('active', client && client.tier === t);
+        }
+      });
+    }
+
+    function addClient() {
+      const input = document.getElementById('new-client-name');
+      const name = input.value.trim();
+      if (!name) {
+        showToast('Escribí un nombre para agregar el cliente');
+        input.focus();
+        return;
+      }
+      const client = { id: nextClientId(), name: name, stamps: 0, tier: 'gold' };
+      state.clients.push(client);
+      state.selectedClientId = client.id;
+      input.value = '';
+      refreshAll();
+      showToast('Cliente agregado: ' + name);
+    }
+
+    function selectClient(id) {
+      state.selectedClientId = Number(id);
+      refreshAll();
+      const c = getActiveClient();
+      if (c) showToast('Cliente seleccionado: ' + c.name);
+    }
+
+    function renameClient() {
+      const client = getActiveClient();
+      if (!client) return;
+      const input = document.getElementById('client-name-input');
+      const name = input.value.trim();
+      if (!name) {
+        showToast('El nombre no puede quedar vacío');
+        input.value = client.name;
+        return;
+      }
+      client.name = name;
+      refreshAll();
+      showToast('Nombre actualizado');
+    }
+
+    function setClientTier(tier) {
+      const client = getActiveClient();
+      if (!client) return;
+      if (!['gold','green','violet'].includes(tier)) return;
+      client.tier = tier;
+      refreshAll();
+      const names = { gold: 'Dorado', green: 'Verde', violet: 'Violeta' };
+      showToast('Nivel de ' + client.name + ': ' + names[tier]);
+    }
+
+    function deleteClient(id) {
+      const client = state.clients.find(c => c.id === id);
+      if (!client) return;
+      if (!window.confirm('¿Quitar a ' + client.name + ' de esta lista local?')) return;
+      state.clients = state.clients.filter(c => c.id !== id);
+      if (state.selectedClientId === id) {
+        state.selectedClientId = state.clients.length ? state.clients[0].id : null;
+      }
+      refreshAll();
+      showToast('Cliente quitado de la lista local');
+    }
+
+    function stepStamps(delta) {
+      const client = getActiveClient();
+      if (!client) {
+        showToast('Agregá un cliente antes de marcar sellos');
+        return;
+      }
+      setActiveStamps(client.stamps + delta);
+      refreshAll();
+      showToast(client.name + ': ' + client.stamps + ' / ' + TOTAL_SLOTS + ' sellos');
+    }
+
+    function setStampsFromSlot(slot) {
+      const client = getActiveClient();
+      if (!client) {
+        showToast('Agregá un cliente antes de marcar sellos');
+        return;
+      }
+      const nextValue = client.stamps === slot ? slot - 1 : slot;
+      setActiveStamps(nextValue);
+      refreshAll();
+      showToast(client.name + ': ' + client.stamps + ' / ' + TOTAL_SLOTS + ' sellos');
+    }
+
+    function resetStamps() {
+      const client = getActiveClient();
+      if (!client) {
+        showToast('Agregá un cliente antes de reiniciar');
+        return;
+      }
+      setActiveStamps(0);
+      refreshAll();
+      showToast('Sellos reiniciados para ' + client.name);
+    }
+
+    function refreshAll() {
+      renderClients();
+      renderAdminSlots();
+      syncCardTiers();
+      renderCardSlots();
+      updateStatusBanner();
+      saveState();
+    }
+
+    /* ===== Beneficios (por nivel actual de vista previa) ===== */
+    function selectSlot(num) {
+      state.selectedSlot = num;
+      const label = document.getElementById('editor-slot-label');
+      const input = document.getElementById('editor-slot-text');
+      if (label) label.textContent = 'EDITAR CASILLA #' + (num < 10 ? '0' : '') + num;
+      if (input) {
+        input.value = (state.discountsByTier[state.tier] || {})[num] || '';
+        input.focus();
+      }
+      renderAdminSlots();
+      saveState();
+    }
+
+    function saveSelectedSlotReward() {
+      const val = document.getElementById('editor-slot-text').value.trim();
+      if (!state.discountsByTier[state.tier]) state.discountsByTier[state.tier] = {};
+      if (val) {
+        state.discountsByTier[state.tier][state.selectedSlot] = val;
+        showToast('Casilla #' + state.selectedSlot + ': "' + val + '"');
+      } else {
+        delete state.discountsByTier[state.tier][state.selectedSlot];
+        showToast('Casilla #' + state.selectedSlot + ' quedó como casilla simple');
+      }
+      renderAdminSlots();
+      renderCardSlots();
+      saveState();
+    }
+
+    function removeSelectedSlotReward() {
+      if (state.discountsByTier[state.tier]) {
+        delete state.discountsByTier[state.tier][state.selectedSlot];
+      }
+      document.getElementById('editor-slot-text').value = '';
+      showToast('Casilla #' + state.selectedSlot + ' sin beneficio');
+      renderAdminSlots();
+      renderCardSlots();
+      saveState();
+    }
+
+    function setQuickReward(text) {
+      if (!state.discountsByTier[state.tier]) state.discountsByTier[state.tier] = {};
+      document.getElementById('editor-slot-text').value = text;
+      state.discountsByTier[state.tier][state.selectedSlot] = text;
+      showToast('Casilla #' + state.selectedSlot + ': "' + text + '"');
+      renderAdminSlots();
+      renderCardSlots();
+      saveState();
+    }
+
+    function applyPreset(name) {
+      if (!state.discountsByTier[state.tier]) state.discountsByTier[state.tier] = {};
+      if (name === 'mock') {
+        state.discountsByTier[state.tier] = { 4: '40%', 8: '70%' };
+        showToast('Preset del ejemplo aplicado (40% y 70%)');
+      } else if (name === 'final') {
+        state.discountsByTier[state.tier] = { 8: 'SERVICIO GRATIS' };
+        showToast('Preset aplicado: premio en la casilla 8');
+      } else if (name === 'each2') {
+        state.discountsByTier[state.tier] = { 2: '10%', 4: '20%', 6: '30%', 8: '50%' };
+        showToast('Preset aplicado: premio cada 2 servicios');
+      }
+      selectSlot(TOTAL_SLOTS);
+      renderAdminSlots();
+      renderCardSlots();
+      saveState();
+    }
+
+    function clearAllDiscounts() {
+      state.discountsByTier[state.tier] = {};
+      showToast('Todas las casillas limpiadas para ' + state.tier);
+      selectSlot(1);
+      renderAdminSlots();
+      renderCardSlots();
+      saveState();
+    }
+
+    /* ===== Vista cliente (giro) ===== */
+    function toggleClientFlip(force) {
+      const card = document.getElementById('client-flip-card');
+      const button = document.getElementById('client-flip-btn');
+      const hint = document.getElementById('client-flip-hint');
+      if (!card) return;
+
+      const flipped = typeof force === 'boolean' ? force : !card.classList.contains('is-flipped');
+      card.classList.toggle('is-flipped', flipped);
+      card.setAttribute('aria-pressed', String(flipped));
+      card.setAttribute('aria-label', flipped ? 'Girar tarjeta para ver el anverso' : 'Girar tarjeta para ver los sellos');
+
+      if (button) button.textContent = flipped ? 'Volver al anverso' : 'Ver mis sellos';
+      if (hint) hint.textContent = flipped
+        ? 'Aquí están tus sellos. Pulsá para volver al anverso.'
+        : 'Pulsá la tarjeta o usá el botón para girarla.';
+    }
+
+    /* ===== Toast ===== */
+    let toastTimer = null;
+    function showToast(message) {
+      const toast = document.getElementById('toast-msg');
+      if (!toast) return;
+      toast.textContent = message;
+      toast.classList.add('show');
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => toast.classList.remove('show'), 2400);
+    }
+
+    /* ===== Exportación PNG ===== */
+    function loadImageFromString(svgString) {
+      return new Promise(resolve => {
+        const img = new Image();
+        img.onload = () => resolve(img);
+        img.onerror = () => resolve(null);
+        img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svgString);
+      });
+    }
+
+    function roundRectPath(ctx, x, y, w, h, r) {
+      ctx.beginPath();
+      ctx.moveTo(x + r, y);
+      ctx.arcTo(x + w, y, x + w, y + h, r);
+      ctx.arcTo(x + w, y + h, x, y + h, r);
+      ctx.arcTo(x, y + h, x, y, r);
+      ctx.arcTo(x, y, x + w, y, r);
+      ctx.closePath();
+    }
+
+    async function drawCardBase(ctx, colors, W, H) {
+      const grad = ctx.createLinearGradient(0, 0, W, H);
+      grad.addColorStop(0, colors.inkA);
+      grad.addColorStop(0.65, colors.ink);
+      grad.addColorStop(1, colors.inkB);
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, W, H);
+
+      ctx.strokeStyle = colors.dark;
+      ctx.lineWidth = 10;
+      roundRectPath(ctx, 5, 5, W - 10, H - 10, 38);
+      ctx.stroke();
+
+      ctx.strokeStyle = colors.light;
+      ctx.lineWidth = 3;
+      roundRectPath(ctx, 14, 14, W - 28, H - 28, 30);
+      ctx.stroke();
+
+      ctx.strokeStyle = colors.gold;
+      ctx.lineWidth = 2.2;
+      roundRectPath(ctx, 46, 46, W - 92, H - 92, 25);
+      ctx.stroke();
+
+      const circuit = await loadImageFromString(CIRCUIT_SVG.replace(/{GOLD}/g, colors.gold));
+      if (circuit) {
+        const cw = W * 0.18;
+        const ch = H * 0.18;
+        const spots = [
+          { x: W * 0.01, y: H * 0.08, sx: 1, sy: 1 },
+          { x: W * 0.99, y: H * 0.08, sx: -1, sy: 1 },
+          { x: W * 0.01, y: H * 0.93, sx: 1, sy: -1 },
+          { x: W * 0.99, y: H * 0.93, sx: -1, sy: -1 }
+        ];
+        spots.forEach(s => {
+          ctx.save();
+          ctx.translate(s.x, s.y);
+          ctx.scale(s.sx, s.sy);
+          ctx.globalAlpha = 0.9;
+          ctx.drawImage(circuit, 0, 0, cw, ch);
+          ctx.restore();
+        });
+      }
+    }
+
+    async function exportCard(side) {
+      const canvas = document.getElementById('export-canvas');
+      const W = canvas.width;
+      const H = canvas.height;
+      const ctx = canvas.getContext('2d');
+      // Exportar siempre la tarjeta del cliente activo (o vista previa en admin)
+      const client = getActiveClient();
+      const exportTier = (state.role === 'admin' && !client) ? state.tier : (client ? client.tier : state.tier);
+      const colors = TIER_COLORS[exportTier] || TIER_COLORS.gold;
+
+      await drawCardBase(ctx, colors, W, H);
+
+      if (side === 'front') {
+        const mark = await loadImageFromString(
+          BRAND_MARK_SVG.replace(/{GOLD}/g, colors.gold).replace(/{LIGHT}/g, colors.light)
+        );
+        if (mark) {
+          const mw = W * 0.27;
+          const mh = H * 0.52;
+          const scale = Math.min(mw / mark.naturalWidth || mw / 360, mh / mark.naturalHeight || mh / 380);
+          const dw = 360 * scale;
+          const dh = 380 * scale;
+          ctx.drawImage(mark, (W - dw) / 2, H * 0.06 + (mh - dh) / 2, dw, dh);
+        }
+        ctx.textAlign = 'center';
+        ctx.fillStyle = colors.light;
+        ctx.font = '800 54px Arial, sans-serif';
+        if ('letterSpacing' in ctx) ctx.letterSpacing = '9px';
+        ctx.fillText(String(state.shop.name).toUpperCase(), W / 2, H * 0.78);
+        ctx.fillStyle = colors.light;
+        ctx.font = '400 26px Arial, sans-serif';
+        if ('letterSpacing' in ctx) ctx.letterSpacing = '11px';
+        ctx.fillText(String(state.shop.sub).toUpperCase(), W / 2, H * 0.87);
+        if ('letterSpacing' in ctx) ctx.letterSpacing = '0px';
+      } else {
+        ctx.textAlign = 'center';
+        ctx.fillStyle = colors.light;
+        ctx.font = '800 36px Arial, sans-serif';
+        if ('letterSpacing' in ctx) ctx.letterSpacing = '1.5px';
+        ctx.fillText(String(state.cardCopy.backTitle).toUpperCase(), W / 2, H * 0.155);
+        if ('letterSpacing' in ctx) ctx.letterSpacing = '0px';
+
+        ctx.strokeStyle = colors.gold;
+        ctx.lineWidth = 1.5;
+        ctx.beginPath(); ctx.moveTo(W * 0.06, H * 0.21); ctx.lineTo(W * 0.94, H * 0.21); ctx.stroke();
+        ctx.fillStyle = colors.gold;
+        ctx.beginPath(); ctx.arc(W * 0.06, H * 0.21, 5, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.arc(W * 0.94, H * 0.21, 5, 0, Math.PI * 2); ctx.fill();
+
+        const stamps = state.role === 'admin' ? 0 : getVisibleStamps();
+        const radius = 42;
+        const gap = 22;
+        const totalW = TOTAL_SLOTS * radius * 2 + (TOTAL_SLOTS - 1) * gap;
+        let x = (W - totalW) / 2 + radius;
+        const y = H * 0.36;
+
+        const client = getActiveClient();
+        const discounts = client ? getClientDiscounts(client) : state.discountsByTier[exportTier];
+
+        for (let i = 1; i <= TOTAL_SLOTS; i++) {
+          const reward = discounts[i] || '';
+          const isStamped = i <= stamps;
+          if (isStamped) {
+            const rg = ctx.createRadialGradient(x, y, 0, x, y, radius);
+            rg.addColorStop(0, colors.light);
+            rg.addColorStop(0.55, colors.light);
+            rg.addColorStop(0.6, colors.dark);
+            rg.addColorStop(1, colors.dark);
+            ctx.fillStyle = rg;
+            ctx.beginPath(); ctx.arc(x, y, radius, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = colors.inkA;
+            ctx.font = '900 34px Arial, sans-serif';
+            ctx.fillText('✓', x, y + 12);
+          } else {
+            ctx.strokeStyle = colors.light;
+            ctx.lineWidth = 3;
+            ctx.beginPath(); ctx.arc(x, y, radius, 0, Math.PI * 2); ctx.stroke();
+            if (reward) {
+              ctx.fillStyle = colors.light;
+              ctx.font = '700 26px Arial, sans-serif';
+              ctx.fillText(reward, x, y + 9);
+            }
+          }
+          x += radius * 2 + gap;
+        }
+
+        const words = String(state.cardCopy.instruction).toUpperCase().split(/\s+/);
+        const lines = [];
+        let line = '';
+        ctx.font = '600 25px Arial, sans-serif';
+        words.forEach(word => {
+          const test = line ? line + ' ' + word : word;
+          if (ctx.measureText(test).width > W * 0.75 && line) {
+            lines.push(line);
+            line = word;
+          } else {
+            line = test;
+          }
+        });
+        if (line) lines.push(line);
+        ctx.fillStyle = colors.light;
+        lines.slice(0, 3).forEach((ln, idx) => ctx.fillText(ln, W / 2, H * 0.56 + idx * 36));
+
+        ctx.font = '600 23px Arial, sans-serif';
+        ctx.textAlign = 'left';
+        ctx.fillText(state.shop.addr, W * 0.12, H * 0.84);
+        ctx.textAlign = 'right';
+        ctx.fillText(state.shop.phone, W * 0.88, H * 0.84);
+
+        ctx.textAlign = 'center';
+        ctx.font = '600 22px Arial, sans-serif';
+        ctx.fillText('◎ ' + state.shop.ig, W / 2, H * 0.93);
+      }
+
+      const name = String(state.shop.name).toLowerCase().replace(/\s+/g, '_');
+      downloadCanvas(canvas, 'tarjeta_' + side + '_' + name + '_' + exportTier + '.png');
+    }
+
+    function downloadCanvas(canvas, filename) {
+      const link = document.createElement('a');
+      link.download = filename;
+      link.href = canvas.toDataURL('image/png');
+      link.click();
+      showToast('Descargando ' + filename);
+    }
+
+    /* ===== Impresión A4 ===== */
+    function preparePrintSheet() {
+      const pFront = document.getElementById('print-page-front');
+      const pBack = document.getElementById('print-page-back');
+      pFront.innerHTML = '';
+      pBack.innerHTML = '';
+
+      const frontTemplate = document.getElementById('card-front');
+      const backTemplate = document.getElementById('card-back');
+
+      for (let i = 0; i < 4; i++) {
+        const itemF = document.createElement('div');
+        itemF.className = 'print-card-item';
+        itemF.appendChild(frontTemplate.cloneNode(true));
+        pFront.appendChild(itemF);
+
+        const itemB = document.createElement('div');
+        itemB.className = 'print-card-item';
+        itemB.appendChild(backTemplate.cloneNode(true));
+        pBack.appendChild(itemB);
+      }
+    }
+
+    /* ===== Init ===== */
+    document.getElementById('btn-export-front').addEventListener('click', () => exportCard('front'));
+    document.getElementById('btn-export-back').addEventListener('click', () => exportCard('back'));
+    document.getElementById('btn-print').addEventListener('click', () => {
+      preparePrintSheet();
+      window.print();
+    });
+
+    document.getElementById('editor-slot-text').addEventListener('keydown', e => {
+      if (e.key === 'Enter') saveSelectedSlotReward();
+    });
+
+    document.getElementById('new-client-name').addEventListener('keydown', e => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        addClient();
+      }
+    });
+
+    document.getElementById('client-flip-card').addEventListener('click', () => toggleClientFlip());
+    document.getElementById('client-flip-card').addEventListener('keydown', e => {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        toggleClientFlip();
+      }
+    });
+    document.getElementById('client-flip-btn').addEventListener('click', () => toggleClientFlip());
+
+    window.addEventListener('DOMContentLoaded', () => {
+      populateInputs();
+      setPreviewTier(state.tier);
+      document.body.dataset.role = state.role;
+      ['admin', 'clients', 'client'].forEach(id => {
+        const btn = document.getElementById('btn-role-' + id);
+        if (!btn) return;
+        const active = id === state.role;
+        btn.classList.toggle('active', active);
+        btn.setAttribute('aria-pressed', String(active));
+      });
+      setViewMode(state.viewMode);
+      selectSlot(state.selectedSlot);
+      refreshAll();
+      toggleClientFlip(false);
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,18 @@
+﻿# Static site (no build)
+services:
+  - type: web
+    name: albustech
+    runtime: static
+    buildCommand: ""
+    staticPublishPath: .
+    headers:
+      - path: /assets/*
+        name: Cache-Control
+        value: public, max-age=31536000, immutable
+    routes:
+      - type: rewrite
+        source: /admin
+        destination: /admin.html
+      - type: rewrite
+        source: /tarjeta
+        destination: /tarjeta.html
