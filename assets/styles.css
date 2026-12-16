@@ -2288,6 +2288,16 @@ html[data-motion="full"] .admin-dialog .btn:active::before {
     0 0 24px -4px var(--glow-gold);
 }
 
+/* ===== EXCLUIR DIALOG DEL SPOTLIGHT (fx.js) ===== */
+/* El spotlight usa background-image con --fx-x/--fx-y; 
+   el dialog top-layer no resetea las vars al salir. */
+.unified-login,
+.unified-login > form,
+.admin-dialog,
+.admin-dialog > form {
+  background-image: none !important;
+}
+
 /* AnimaciÃ³n de entrada */
 html[data-motion="full"] .admin-dialog[open],
 html[data-motion="full"] .unified-login[open] {
