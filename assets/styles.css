@@ -2302,10 +2302,15 @@ html[data-motion="full"] .admin-dialog .btn:active::before {
 .admin-dialog[open],
 .unified-login[open] {
   animation: dialog-in .22s cubic-bezier(.2, .7, .2, 1) !important;
+  animation-duration: .22s !important;
+  animation-iteration-count: 1 !important;
+  animation-fill-mode: both !important;
 }
 .admin-dialog[open]::after,
 .unified-login[open]::after {
   animation: corner-pulse 3s ease-in-out infinite !important;
+  animation-duration: 3s !important;
+  animation-iteration-count: infinite !important;
 }
 @keyframes dialog-in {
   from { opacity: 0; translate: 0 8px; scale: .98; }
