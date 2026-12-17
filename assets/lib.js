@@ -73,12 +73,10 @@ export function capitalize(text) {
 
 export function statusNote(status) {
   switch (status) {
-    case 'disponible': return 'Hay lugar y ningún turno tomado todavía.';
-    case 'pendiente': return 'Hay reservas esperando confirmación. Todavía queda lugar.';
-    case 'ocupado': return 'No queda margen para un turno nuevo ese día.';
+    case 'disponible': return 'Hay lugar para reservar.';
     case 'cerrado': return 'El taller no atiende ese día.';
     case 'past': return 'Ese día ya pasó.';
-    case 'out': return 'Todavía falta para abrir la agenda de ese día.';
+    case 'out': return 'Todavía no abrimos esa fecha.';
     default: return 'Sin datos de disponibilidad.';
   }
 }
@@ -86,13 +84,18 @@ export function statusNote(status) {
 export function statusLabel(status) {
   const map = {
     disponible: 'Disponible',
+    libre: 'Disponible',
     pendiente: 'Pendiente',
+    confirmada: 'Aceptada',
+    completada: 'Completada',
     ocupado: 'Ocupado',
     cerrado: 'Cerrado',
+    sin_anticipacion: 'Sin anticipación',
     past: 'Pasado',
     out: 'Fuera de plazo',
     loading: 'Consultando',
-    empty: 'Sin elegir'
+    empty: 'Sin elegir',
+    nodata: 'Sin datos'
   };
   return map[status] || 'Sin datos';
 }

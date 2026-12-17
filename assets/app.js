@@ -3,7 +3,7 @@ import {
   todayISO, isoFromParts, isoAddDays, parseISO, monthKey,
   fmtDayLong, fmtDayShort, fmtMonthYear, timeLabel, durationLabel,
   capitalize, statusLabel, statusNote, el, motionOn
-} from './lib.js';
+} from './lib.js?v=2';
 
 const MAX_DAYS_AHEAD = 90;
 const MONTHS_ES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
@@ -219,6 +219,7 @@ function recoverFromCrash() {
 boot();
 
 async function boot() {
+  window.__alubstechBooted = true;
   state.today = todayISO();
   state.maxDate = isoAddDays(state.today, MAX_DAYS_AHEAD);
   const todayDate = parseISO(state.today);
@@ -397,7 +398,7 @@ function syncTheme() {
   dom.themeToggle.setAttribute('aria-pressed', String(dark));
   dom.themeToggle.setAttribute('aria-label', dark ? 'Activar modo día' : 'Activar modo noche');
   const meta = document.querySelector('meta[name="theme-color"]');
-  if (meta) meta.setAttribute('content', dark ? '#12100D' : '#F2ECE1');
+  if (meta) meta.setAttribute('content', dark ? '#05070B' : '#E8F7FA');
 }
 
 function syncMotion() {
@@ -587,21 +588,28 @@ async function renderCalendar() {
   }
 }
 
+// Un día sólo tiene dos estados públicos: Disponible o Cerrado.
+// Los estados de turnos viven en la lista de horarios, nunca en el día.
+function publicDayStatus(status) {
+  if (status === 'cerrado') return 'cerrado';
+  if (status === 'past') return 'past';
+  if (status === 'out') return 'out';
+  return 'disponible';
+}
+
 function effectiveStatus(iso, map) {
   if (iso < state.today) return 'past';
   if (iso > state.maxDate) return 'out';
   const info = map && map.get(iso);
-  return info && info.status ? info.status : 'nodata';
+  return publicDayStatus(info && info.status ? info.status : 'nodata');
 }
 
 const SHORT_STATUS = {
-  disponible: 'Disp.',
-  pendiente: 'Pend.',
-  ocupado: 'Ocup.',
-  cerrado: 'Cerr.',
+  disponible: 'Libre',
+  cerrado: 'Cerrado',
   past: 'Pasado',
   out: 'Fuera',
-  nodata: 'Sin datos'
+  nodata: 'Libre'
 };
 
 function paintCalendar(map) {
@@ -799,16 +807,15 @@ async function loadDaySlots() {
 function renderSlots(data) {
   if (!dom.slotsWrap) return;
   const closed = data && data.closed === true;
-  const status = closed ? 'cerrado' : (data && data.status) || 'disponible';
-  setDayHeader(state.selectedDay, status);
+  setDayHeader(state.selectedDay, publicDayStatus(closed ? 'cerrado' : 'disponible'));
   dom.slotsWrap.innerHTML = '';
 
   if (closed) {
     const reason = data.reason && data.reason !== 'Cerrado' ? data.reason : '';
     dom.slotsWrap.appendChild(el('div', { class: 'empty-state' }, [
-      el('p', { class: 'empty-state__title', text: 'El taller no atiende ese día' }),
-      el('p', { text: reason ? `Motivo: ${reason}.` : 'Está marcado como cerrado en la agenda.' }),
-      el('p', { text: 'Elegí otro día del calendario.' })
+      el('p', { class: 'empty-state__title', text: 'Día cerrado' }),
+      reason ? el('p', { text: reason }) : null,
+      el('p', { text: 'Elegí otro día.' })
     ]));
     if (dom.bookingHost) dom.bookingHost.innerHTML = '';
     state.selectedTime = null;
@@ -818,45 +825,42 @@ function renderSlots(data) {
   const slots = Array.isArray(data.slots) ? data.slots : [];
   if (!slots.length) {
     dom.slotsWrap.appendChild(el('div', { class: 'empty-state' }, [
-      el('p', { class: 'empty-state__title', text: 'No quedan horarios libres' }),
-      el('p', { text: `No hay lugar para ${state.service ? state.service.name : 'este servicio'} el ${fmtDayLong(state.selectedDay)}.` }),
+      el('p', { class: 'empty-state__title', text: 'Sin horarios' }),
+      el('p', { text: 'Elegí otro día o cambió el servicio.' }),
       el('div', { class: 'success__actions' }, [
         el('button', { class: 'btn btn--small', type: 'button', dataset: { jump: 'calendar' } }, 'Ver otro día'),
         el('button', { class: 'btn btn--small', type: 'button', dataset: { jump: 'services' } }, 'Cambiar servicio')
       ])
     ]));
     state.selectedTime = null;
+    if (dom.bookingHost) dom.bookingHost.innerHTML = '';
     return;
   }
 
-  if (state.selectedTime && !slots.some(slot => slot.time === state.selectedTime)) {
+  if (state.selectedTime && !slots.some(slot => slot.time === state.selectedTime && slot.free !== false)) {
     state.selectedTime = null;
     if (dom.bookingHost) dom.bookingHost.innerHTML = '';
   }
 
-  const service = state.service;
-  const note = service
-    ? `Turnos de ${durationLabel(service.duration_min)} para ${service.name}.`
-    : 'Elegí un horario libre.';
-  dom.slotsWrap.appendChild(el('p', { class: 'slot-note', text: note }));
+  dom.slotsWrap.appendChild(el('p', { class: 'slot-note', text: 'Elegí una franja libre.' }));
 
   const grid = el('div', { class: 'slots' });
   slots.forEach(slot => {
+    const stateKey = slot.status || (slot.free !== false ? 'libre' : 'sin_anticipacion');
     const free = slot.free !== false;
+    const label = statusLabel(stateKey);
     const button = el('button', {
-      class: 'slot',
+      class: `slot slot--${stateKey}`,
       type: 'button',
-      dataset: { time: slot.time },
-      'aria-pressed': String(state.selectedTime === slot.time),
-      'aria-label': free
-        ? `${timeLabel(slot.time)} a ${timeLabel(slot.end)}, libre`
-        : `${timeLabel(slot.time)} a ${timeLabel(slot.end)}, sin anticipación suficiente`
+      dataset: { time: slot.time, status: stateKey },
+      'aria-pressed': String(free && state.selectedTime === slot.time),
+      'aria-label': `${timeLabel(slot.time)} a ${timeLabel(slot.end)}, ${label.toLowerCase()}`
     }, [
       el('span', { class: 'slot__time', text: timeLabel(slot.time) }),
-      el('span', { class: 'slot__state', text: free ? 'Libre' : 'Sin anticipación' })
+      el('span', { class: 'slot__state', text: label })
     ]);
     if (!free) button.disabled = true;
-    if (!free) button.title = 'Para hoy necesitamos al menos 2 horas de anticipación.';
+    if (stateKey === 'sin_anticipacion') button.title = 'Necesitamos 2 horas de anticipación.';
     grid.appendChild(button);
   });
   dom.slotsWrap.appendChild(grid);
@@ -1200,7 +1204,7 @@ async function loadTodayCard() {
     const date = parseISO(state.today);
     const map = await ensureMonth(date.getUTCFullYear(), date.getUTCMonth() + 1);
     const info = map.get(state.today);
-    const status = info && info.status ? info.status : 'nodata';
+    const status = publicDayStatus(info && info.status ? info.status : 'nodata');
     setStamp(dom.todayStamp, status);
     if (dom.todayNote) dom.todayNote.textContent = statusNote(status);
   } catch (error) {
@@ -1240,7 +1244,7 @@ async function renderNextDays() {
     const key = monthKey(date.getUTCFullYear(), date.getUTCMonth() + 1);
     const map = maps.get(key);
     const info = map && map.get(iso);
-    const status = info && info.status ? info.status : 'nodata';
+    const status = publicDayStatus(info && info.status ? info.status : 'nodata');
     const row = el('li', {}, [
       el('span', { class: 'next-days__day', text: capitalize(fmtDayShort(iso)) }),
       el('span', { class: `next-days__status status-text--${status}`, text: statusLabel(status) })

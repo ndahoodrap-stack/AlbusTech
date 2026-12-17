@@ -11,17 +11,17 @@ Personas de la zona que tienen una notebook, una PC de escritorio o una consola 
 ## Trabajo del visitante
 
 1. Entender qué servicios hay y cuánto dura cada uno.
-2. Ver la disponibilidad real del mes de un vistazo, con el estado de cada día.
+2. Ver de un vistazo qué días están abiertos y qué horarios tienen lugar.
 3. Elegir día y horario libre, dejar nombre y teléfono, y quedarse con un código de turno.
 4. Consultar el horario de atención y cómo contactar al taller.
 
 ## Verdad del producto (lo que no se inventa)
 
-- El logo y el nombre vienen del cliente: `AlbusTech.png`, acento dorado.
+- El logo y el nombre vienen del cliente: `AlbusTech.png`. El dorado queda en la marca; el index usa cian como acento estructural.
 - Teléfono, email, dirección y redes quedan como placeholders visibles (`[TELÉFONO]`, `[EMAIL]`, `[WHATSAPP]`, `[DIRECCIÓN]`) hasta que el cliente los pase. No se inventan datos de contacto.
 - No hay precios: cada servicio dice "Consultar". No se inventan importes, garantías, años de experiencia, cantidad de clientes ni testimonios.
 - Los servicios y sus duraciones son datos semilla editables en la base. No se presentan como una promesa cerrada.
-- Los únicos estados de un día son los reales del sistema: Disponible, Pendiente, Ocupado, Cerrado.
+- El sistema guarda turnos Pendientes, Aceptados, Ocupados y Completados, y cierres administrados. En la agenda pública un día dice Disponible salvo que el administrador lo marque Cerrado; los estados de turnos se ven en la lista de horarios, sin datos de clientes.
 
 ## Restricciones
 
