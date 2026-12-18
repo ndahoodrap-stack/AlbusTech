@@ -40,9 +40,16 @@ let session = readSession();
 function readSession() {
   try { const raw = localStorage.getItem(SESSION_KEY); return raw ? JSON.parse(raw) : null; } catch { return null; }
 }
-function storeSession(data) {
+function storeSession(data, username, resetName) {
   const expiresIn = Number(data.expires_in) || 3600;
-  session = { access_token: data.access_token, refresh_token: data.refresh_token, expires_at: Date.now() + expiresIn * 1000 };
+  session = {
+    access_token: data.access_token,
+    refresh_token: data.refresh_token || (session && session.refresh_token) || '',
+    expires_at: Date.now() + expiresIn * 1000,
+    username: username || (session && session.username) || '',
+    name: resetName ? '' : (session && session.name) || '',
+    ts: Date.now()
+  };
   localStorage.setItem(SESSION_KEY, JSON.stringify(session));
 }
 function clearSession() { session = null; localStorage.removeItem(SESSION_KEY); }
@@ -61,7 +68,7 @@ async function ensureSession() {
   if (!session) throw new Error('Sin sesión');
   if (session.expires_at - Date.now() < 60000) {
     const data = await authFetch('token?grant_type=refresh_token', { method:'POST', body: JSON.stringify({ refresh_token: session.refresh_token }) });
-    storeSession(data);
+    storeSession(data, session.username);
   }
   return session;
 }
@@ -80,7 +87,7 @@ async function login(username, password) {
   // Acepta el usuario corto (mapea al dominio interno) o un email completo ya creado.
   const email = raw.includes('@') ? raw : `${raw}@clientes.albustech.app`;
   const data = await authFetch('token?grant_type=password', { method:'POST', body: JSON.stringify({ email, password }) });
-  storeSession(data);
+  storeSession(data, username.trim(), true);
 }
 
 function buildStamp(num, stamps, discounts, tier) {
@@ -110,6 +117,10 @@ function renderCard(card) {
   const stamps = Math.max(0, Math.min(total, Number(card.stamps) || 0));
   const discounts = card.discounts || {};
 
+  if (session && card.name && session.name !== card.name) {
+    session.name = card.name;
+    try { localStorage.setItem(SESSION_KEY, JSON.stringify(session)); } catch (error) { /* sin almacenamiento */ }
+  }
   dom.clientName.textContent = name;
   dom.clientIdentityName.textContent = name;
   dom.clientIdentityProgress.textContent = `${stamps} / ${total}`;

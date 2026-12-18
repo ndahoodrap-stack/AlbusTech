@@ -9,235 +9,530 @@ let tiers = [];
 let selectedId = null;
 
 function readSession() {
-  try { const raw = localStorage.getItem(SESSION_KEY); return raw ? JSON.parse(raw) : null; } catch { return null; }
-}
-async function getToken() {
-  const s = readSession();
-  if (!s?.access_token) throw new Error('Sesión no iniciada');
-  return s.access_token;
-}
-async function api(path, options = {}) {
-  const token = await getToken();
-  const headers = { apikey: SUPABASE_KEY, Authorization: `Bearer ${token}`, 'Content-Type': 'application/json', ...(options.headers||{}) };
-  if (options.prefer) headers.Prefer = options.prefer;
-  const res = await fetch(`${SUPABASE_URL}/rest/v1/${path}`, { ...options, headers });
-  const text = await res.text();
-  const data = text ? JSON.parse(text) : null;
-  if (!res.ok) throw new Error((data && (data.message || data.error_description || data.error)) || `Error ${res.status}`);
-  return data;
-}
-async function fnCall(body) {
-  const token = await getToken();
-  const res = await fetch(FN_URL, {
-    method: 'POST',
-    headers: { apikey: SUPABASE_KEY, Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
-    body: JSON.stringify(body)
-  });
-  const data = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error(data.error || `Error ${res.status}`);
-  return data;
-}
-function toast(msg) {
-  const t = $('toast'); if (!t) { console.log(msg); return; }
-  t.textContent = msg; t.hidden = false; clearTimeout(t._timer); t._timer = setTimeout(()=>{t.hidden=true;}, 3200);
-}
-function showErr(id, msg) { const el=$(id); if(!el) return; el.textContent=msg; el.hidden=!msg; }
-function esc(s){ return String(s??'').replace(/[&<>"']/g, m=>({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m])); }
-
-function selected() { return clients.find(c => c.id === selectedId) || null; }
-
-async function loadLoyalty() {
   try {
-    const [c, t] = await Promise.all([
-      api('loyalty_clients?select=id,name,username,tier,stamps,active,created_at&order=created_at.desc'),
-      api('loyalty_tiers?select=tier,name,discounts&order=tier.asc')
-    ]);
-    clients = c || [];
-    tiers = t || [];
-    if (selectedId && !clients.find(x=>x.id===selectedId)) selectedId = null;
-    renderClients();
-    renderDetail();
-    renderTiersEditor();
-  } catch (e) {
-    // silently ignore when not logged as admin / table missing yet
-    console.warn('loyalty load', e.message);
+    const raw = localStorage.getItem(SESSION_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    if (!parsed || !parsed.access_token || !parsed.refresh_token) return null;
+    return parsed;
+  } catch (error) {
+    return null;
   }
 }
 
-function tierName(t) { return ({gold:'Dorado',green:'Verde',violet:'Violeta'})[t] || t; }
+async function refreshSession() {
+  const current = readSession();
+  if (!current || !current.refresh_token) throw new Error('La sesión venció. Volvé a entrar.');
+  let res;
+  try {
+    res = await fetch(`${SUPABASE_URL}/auth/v1/token?grant_type=refresh_token`, {
+      method: 'POST',
+      headers: { apikey: SUPABASE_KEY, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ refresh_token: current.refresh_token })
+    });
+  } catch (error) {
+    throw new Error('No pudimos renovar la sesión. Revisá la conexión.');
+  }
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok || !data.access_token) {
+    try { localStorage.removeItem(SESSION_KEY); } catch (error) { /* sin almacenamiento */ }
+    throw new Error('La sesión venció. Volvé a entrar.');
+  }
+  const next = {
+    access_token: data.access_token,
+    refresh_token: data.refresh_token || current.refresh_token,
+    expires_at: Date.now() + (Number(data.expires_in) || 3600) * 1000,
+    email: current.email || (data.user && data.user.email) || '',
+    ts: Date.now()
+  };
+  try { localStorage.setItem(SESSION_KEY, JSON.stringify(next)); } catch (error) { /* sin almacenamiento */ }
+  return next;
+}
+
+async function getToken() {
+  let session = readSession();
+  if (!session || !session.access_token) throw new Error('Sesión no iniciada.');
+  if (!session.expires_at || session.expires_at - Date.now() < 60000) {
+    session = await refreshSession();
+  }
+  return session.access_token;
+}
+
+async function authFetch(url, options = {}) {
+  const run = async token => fetch(url, {
+    ...options,
+    headers: {
+      apikey: SUPABASE_KEY,
+      Authorization: `Bearer ${token}`,
+      ...(options.body !== undefined ? { 'Content-Type': 'application/json' } : {}),
+      ...(options.headers || {})
+    }
+  });
+
+  let res = await run(await getToken());
+  if (res.status === 401) {
+    const next = await refreshSession();
+    res = await run(next.access_token);
+    if (res.status === 401) {
+      try { localStorage.removeItem(SESSION_KEY); } catch (error) { /* sin almacenamiento */ }
+      throw new Error('La sesión venció. Volvé a entrar.');
+    }
+  }
+  return res;
+}
+
+async function api(path, options = {}) {
+  const headers = {};
+  if (options.prefer) headers.Prefer = options.prefer;
+  const body = options.body === undefined || options.body === null
+    ? undefined
+    : (typeof options.body === 'string' ? options.body : JSON.stringify(options.body));
+  const res = await authFetch(`${SUPABASE_URL}/rest/v1/${path}`, {
+    method: options.method || 'GET',
+    headers,
+    body
+  });
+  const text = await res.text();
+  let data = null;
+  if (text) {
+    try { data = JSON.parse(text); } catch (error) { data = null; }
+  }
+  if (!res.ok) {
+    const message = (data && (data.message || data.hint || data.details || data.error_description || data.error)) || `Error ${res.status}`;
+    throw new Error(message);
+  }
+  return data;
+}
+
+async function fnCall(body) {
+  const res = await authFetch(FN_URL, {
+    method: 'POST',
+    headers: {},
+    body: JSON.stringify(body)
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.error || data.message || `Error ${res.status}`);
+  return data;
+}
+
+function toast(msg) {
+  const node = $('toast');
+  if (!node) { console.log(msg); return; }
+  node.textContent = msg;
+  node.hidden = false;
+  clearTimeout(node._timer);
+  node._timer = setTimeout(() => { node.hidden = true; }, 3200);
+}
+
+function showErr(id, msg) {
+  const node = $(id);
+  if (!node) return;
+  node.textContent = msg || '';
+  node.hidden = !msg;
+}
+
+function esc(s) {
+  return String(s ?? '').replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+}
+
+function initials(name) {
+  const parts = String(name || '').trim().split(/\s+/).filter(Boolean);
+  if (!parts.length) return '--';
+  const first = parts[0].charAt(0);
+  const last = parts.length > 1 ? parts[parts.length - 1].charAt(0) : '';
+  return `${first}${last}`.toUpperCase();
+}
+
+function tierName(t) {
+  return ({ gold: 'Dorado', green: 'Verde', violet: 'Violeta' })[t] || t;
+}
+
+function selected() {
+  return clients.find(c => c.id === selectedId) || null;
+}
+
+function askConfirm(title, message, confirmLabel = 'Confirmar') {
+  const dialog = $('confirm-dialog');
+  if (!dialog || typeof dialog.showModal !== 'function') {
+    return Promise.resolve(window.confirm(message));
+  }
+  const heading = $('confirm-title');
+  const text = $('confirm-text');
+  const accept = $('confirm-accept');
+  if (heading) heading.textContent = title;
+  if (text) text.textContent = message;
+  if (accept) accept.textContent = confirmLabel;
+  dialog.returnValue = 'cancel';
+  return new Promise(resolve => {
+    const onClose = () => {
+      dialog.removeEventListener('close', onClose);
+      resolve(dialog.returnValue === 'confirm');
+    };
+    dialog.addEventListener('close', onClose);
+    dialog.showModal();
+  });
+}
+
+async function loadLoyalty() {
+  const loadError = $('loyalty-load-error');
+  try {
+    const [loadedClients, loadedTiers] = await Promise.all([
+      api('loyalty_clients?select=id,name,username,tier,stamps,active,created_at&order=created_at.desc'),
+      api('loyalty_tiers?select=tier,name,discounts&order=tier.asc')
+    ]);
+    clients = Array.isArray(loadedClients) ? loadedClients : [];
+    tiers = Array.isArray(loadedTiers) ? loadedTiers : [];
+    if (loadError) loadError.hidden = true;
+    if (selectedId && !clients.find(item => item.id === selectedId)) selectedId = null;
+    renderClients();
+    renderDetail();
+    renderTiersEditor();
+  } catch (error) {
+    if (loadError) {
+      loadError.textContent = `No pudimos cargar las tarjetas. ${error.message}`;
+      loadError.hidden = false;
+    }
+    console.warn('loyalty load', error.message);
+  }
+}
 
 function renderClients() {
   const list = $('loyalty-clients-list');
   const empty = $('loyalty-clients-empty');
   if (!list) return;
-  list.innerHTML = '';
-  if (!clients.length) { if(empty) empty.hidden=false; return; }
-  if(empty) empty.hidden=true;
-  clients.forEach(c => {
-    const li = document.createElement('li');
-    li.className = 'mini-item';
-    li.innerHTML = `
-      <div>
-        <strong>${esc(c.name)}</strong>
-        <span class="mini-item__meta">@${esc(c.username)} · ${tierName(c.tier)} · ${c.stamps}/8 sellos</span>
-      </div>
-      <button class="btn btn--small" type="button" data-sel="${esc(c.id)}">Ver</button>`;
-    li.querySelector('[data-sel]').addEventListener('click', ()=>{ selectedId=c.id; renderClients(); renderDetail(); });
-    if (c.id === selectedId) li.style.outline = '2px solid var(--accent, #c9a84c)';
-    list.appendChild(li);
+  if (!clients.length) {
+    list.innerHTML = '';
+    if (empty) empty.hidden = false;
+    return;
+  }
+  if (empty) empty.hidden = true;
+  list.innerHTML = clients.map(c => {
+    const isSelected = c.id === selectedId;
+    const pips = Array.from({ length: 8 }, (_, index) => `<i class="${index < c.stamps ? 'on' : ''}"></i>`).join('');
+    return `<li>
+      <button class="client-card${isSelected ? ' is-selected' : ''}" type="button" data-sel="${esc(c.id)}" aria-pressed="${isSelected}">
+        <span class="avatar avatar--sm" aria-hidden="true">${esc(initials(c.name))}</span>
+        <span class="client-card__body">
+          <strong>${esc(c.name)}</strong>
+          <span class="client-card__meta">@${esc(c.username)} · ${Number(c.stamps) || 0}/8 sellos</span>
+          <span class="stamp-pips" aria-hidden="true">${pips}</span>
+        </span>
+        <span class="tier-badge tier-badge--${esc(c.tier)}">${esc(tierName(c.tier))}</span>
+      </button>
+    </li>`;
+  }).join('');
+}
+
+function applyTierUI(tier) {
+  document.querySelectorAll('.tier-picker .tier-option').forEach(button => {
+    button.setAttribute('aria-pressed', String(button.dataset.tier === tier));
   });
+  const badge = $('ld-tier-badge');
+  if (badge) {
+    badge.className = `tier-badge tier-badge--${tier}`;
+    badge.textContent = tierName(tier);
+  }
 }
 
 function renderDetail() {
   const c = selected();
   const empty = $('loyalty-detail-empty');
   const box = $('loyalty-detail');
-  if (!c) { if(empty) empty.hidden=false; if(box) box.hidden=true; return; }
-  if(empty) empty.hidden=true; if(box) box.hidden=false;
+  if (!c) {
+    if (empty) empty.hidden = false;
+    if (box) box.hidden = true;
+    return;
+  }
+  if (empty) empty.hidden = true;
+  if (box) box.hidden = false;
   $('ld-name').textContent = c.name;
   $('ld-user').textContent = `@${c.username}`;
-  $('ld-tier').value = c.tier;
+  const avatar = $('ld-avatar');
+  if (avatar) avatar.textContent = initials(c.name);
+  const tierInput = $('ld-tier');
+  if (tierInput) tierInput.value = c.tier;
+  applyTierUI(c.tier);
   $('ld-stamps-count').textContent = String(c.stamps);
+  showErr('loyalty-detail-error', '');
   renderStamps(c);
+}
+
+function setTier(tier) {
+  const c = selected();
+  if (!c) return;
+  c.tier = tier;
+  const tierInput = $('ld-tier');
+  if (tierInput) tierInput.value = tier;
+  applyTierUI(tier);
+  renderStamps(c);
+  renderClients();
+}
+
+function syncStamps(c) {
+  const count = $('ld-stamps-count');
+  if (count) count.textContent = String(c.stamps);
+  renderStamps(c);
+  renderClients();
 }
 
 function renderStamps(c) {
   const wrap = $('ld-stamps');
   if (!wrap) return;
   wrap.innerHTML = '';
-  const tierDiscounts = (tiers.find(t=>t.tier===c.tier)?.discounts) || {};
-  for (let i=1;i<=8;i++) {
-    const b = document.createElement('button');
-    b.type='button';
-    b.className='btn btn--small';
-    const marked = i <= c.stamps;
+  const tierDiscounts = (tiers.find(item => item.tier === c.tier)?.discounts) || {};
+  const checkSvg = '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 12.5l4.2 4.2L19 7"></path></svg>';
+
+  for (let i = 1; i <= 8; i += 1) {
     const reward = tierDiscounts[String(i)] || '';
-    b.textContent = marked ? '✓' : (reward || String(i));
-    b.style.minHeight='44px';
-    b.style.borderColor = marked ? 'var(--accent,#c9a84c)' : '';
-    b.style.background = marked ? 'rgba(201,168,76,.18)' : '';
-    b.title = reward ? `Sello ${i}: ${reward}` : `Sello ${i}`;
-    b.addEventListener('click', () => { c.stamps = (c.stamps === i ? i-1 : i); $('ld-stamps-count').textContent=String(c.stamps); renderStamps(c); renderClients(); });
-    wrap.appendChild(b);
+    const marked = i <= c.stamps;
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = `slot-stamp${marked ? ' is-marked' : ''}`;
+    button.dataset.tier = c.tier;
+    button.setAttribute('aria-pressed', String(marked));
+    button.setAttribute('aria-label', `Sello ${i}${reward ? `: ${reward}` : ''}${marked ? ', marcado' : ''}`);
+    button.title = reward ? `Sello ${i}: ${reward}` : `Sello ${i}`;
+    button.innerHTML = marked ? checkSvg : `<span>${i}</span>`;
+    button.addEventListener('click', () => {
+      c.stamps = c.stamps === i ? i - 1 : i;
+      syncStamps(c);
+    });
+    wrap.appendChild(button);
+  }
+
+  const hint = $('ld-stamp-hint');
+  if (hint) {
+    if (c.stamps >= 8) {
+      const lastReward = tierDiscounts['8'];
+      hint.textContent = lastReward ? `Tarjeta completa. Beneficio final: ${lastReward}.` : 'Tarjeta completa.';
+    } else {
+      const nextReward = tierDiscounts[String(c.stamps + 1)];
+      hint.textContent = nextReward
+        ? `Próximo sello (${c.stamps + 1}): ${nextReward}.`
+        : 'Tocá un sello para marcar hasta ahí.';
+    }
   }
 }
 
 async function saveDetail() {
-  const c = selected(); if (!c) return;
-  showErr('loyalty-detail-error','');
+  const c = selected();
+  if (!c) return;
+  showErr('loyalty-detail-error', '');
+  const tierInput = $('ld-tier');
+  if (tierInput) c.tier = tierInput.value || c.tier;
+  const button = $('ld-save');
+  if (button) { button.disabled = true; button.textContent = 'Guardando'; }
   try {
-    c.tier = $('ld-tier').value;
-    await api(`loyalty_clients?id=eq.${c.id}`, {
-      method:'PATCH', prefer:'return=minimal',
-      body: JSON.stringify({ tier: c.tier, stamps: c.stamps })
+    await api(`loyalty_clients?id=eq.${escape(c.id)}`, {
+      method: 'PATCH',
+      prefer: 'return=minimal',
+      body: { tier: c.tier, stamps: c.stamps }
     });
     toast('Tarjeta guardada.');
     await loadLoyalty();
-    selectedId = c.id; renderDetail(); renderClients();
-  } catch(e) { showErr('loyalty-detail-error', e.message); }
+  } catch (error) {
+    showErr('loyalty-detail-error', error.message);
+  } finally {
+    if (button) { button.disabled = false; button.textContent = 'Guardar cambios'; }
+  }
 }
 
-async function createClient(ev) {
-  ev.preventDefault();
-  showErr('loyalty-client-error','');
+function escape(value) {
+  return encodeURIComponent(String(value ?? ''));
+}
+
+async function createClient(event) {
+  event.preventDefault();
+  showErr('loyalty-client-error', '');
   const name = $('lc-name').value.trim();
   const username = $('lc-username').value.trim().toLowerCase();
   const password = $('lc-password').value;
   const tier = $('lc-tier').value;
-  if (!name || !username || !password) { showErr('loyalty-client-error','Completá nombre, usuario y contraseña.'); return; }
-  const btn = ev.submitter || $('loyalty-client-form').querySelector('button[type="submit"]');
-  btn.disabled = true;
+  if (!name || !username || !password) {
+    showErr('loyalty-client-error', 'Completá nombre, usuario y contraseña.');
+    return;
+  }
+  if (password.length < 6) {
+    showErr('loyalty-client-error', 'La contraseña necesita al menos 6 caracteres.');
+    $('lc-password').focus();
+    return;
+  }
+  const button = event.submitter || $('loyalty-client-form').querySelector('button[type="submit"]');
+  if (button) { button.disabled = true; button.textContent = 'Creando'; }
   try {
-    await fnCall({ action:'create_client', name, username, password, tier });
+    await fnCall({ action: 'create_client', name, username, password, tier });
     $('loyalty-client-form').reset();
     toast(`Cliente creado. Usuario: ${username}`);
     await loadLoyalty();
-  } catch(e) { showErr('loyalty-client-error', e.message); }
-  finally { btn.disabled = false; }
+  } catch (error) {
+    showErr('loyalty-client-error', error.message);
+  } finally {
+    if (button) { button.disabled = false; button.textContent = 'Crear cliente'; }
+  }
 }
 
-async function resetPassword() {
-  const c = selected(); if (!c) return;
-  const pass = prompt(`Nueva contraseña para ${c.name} (@${c.username}):`);
-  if (!pass) return;
-  if (pass.length < 6) { alert('Mínimo 6 caracteres.'); return; }
-  try { await fnCall({ action:'reset_password', client_id: c.id, password: pass }); toast('Contraseña actualizada.'); }
-  catch(e) { showErr('loyalty-detail-error', e.message); }
+async function resetPassword(event) {
+  event.preventDefault();
+  const c = selected();
+  if (!c) return;
+  showErr('loyalty-detail-error', '');
+  const input = $('ld-pass-input');
+  const password = input ? input.value : '';
+  if (!password || password.length < 6) {
+    showErr('loyalty-detail-error', 'La nueva contraseña necesita al menos 6 caracteres.');
+    if (input) input.focus();
+    return;
+  }
+  const button = $('ld-pass');
+  if (button) { button.disabled = true; button.textContent = 'Actualizando'; }
+  try {
+    await fnCall({ action: 'reset_password', client_id: c.id, password });
+    if (input) input.value = '';
+    toast('Contraseña actualizada.');
+  } catch (error) {
+    showErr('loyalty-detail-error', error.message);
+  } finally {
+    if (button) { button.disabled = false; button.textContent = 'Actualizar contraseña'; }
+  }
 }
 
 async function deleteClient() {
-  const c = selected(); if (!c) return;
-  if (!confirm(`¿Eliminar a ${c.name} (@${c.username})? Se borra su acceso y su tarjeta.`)) return;
-  try { await fnCall({ action:'delete_client', client_id: c.id }); selectedId=null; toast('Cliente eliminado.'); await loadLoyalty(); }
-  catch(e) { showErr('loyalty-detail-error', e.message); }
+  const c = selected();
+  if (!c) return;
+  showErr('loyalty-detail-error', '');
+  const confirmed = await askConfirm(
+    'Eliminar cliente',
+    `¿Eliminar a ${c.name} (@${c.username})? Se borra su acceso y su tarjeta.`,
+    'Eliminar'
+  );
+  if (!confirmed) return;
+  const button = $('ld-delete');
+  if (button) { button.disabled = true; button.textContent = 'Eliminando'; }
+  try {
+    await fnCall({ action: 'delete_client', client_id: c.id });
+    selectedId = null;
+    toast('Cliente eliminado.');
+    await loadLoyalty();
+  } catch (error) {
+    showErr('loyalty-detail-error', error.message);
+  } finally {
+    if (button) { button.disabled = false; button.textContent = 'Eliminar cliente'; }
+  }
 }
 
 function renderTiersEditor() {
   const wrap = $('loyalty-tiers-editor');
   if (!wrap) return;
-  const names = {gold:'Nivel 1 · Dorado', green:'Nivel 2 · Verde', violet:'Nivel 3 · Violeta'};
+  const names = { gold: 'Nivel 1 · Dorado', green: 'Nivel 2 · Verde', violet: 'Nivel 3 · Violeta' };
   wrap.innerHTML = '';
-  ['gold','green','violet'].forEach(tier => {
-    const t = tiers.find(x=>x.tier===tier) || {tier, name:names[tier], discounts:{}};
-    const card = document.createElement('div');
-    card.className = 'service-editor';
-    card.style.display='block';
-    card.innerHTML = `<p class="mono-label" style="margin-bottom:8px">${names[tier]}</p>`;
-    const grid = document.createElement('div');
-    grid.style.display='grid'; grid.style.gridTemplateColumns='repeat(4,minmax(0,1fr))'; grid.style.gap='8px';
-    for (let i=1;i<=8;i++) {
-      const field = document.createElement('label');
-      field.className='field'; field.style.gap='4px';
-      field.innerHTML = `<span style="font-size:12px">Sello ${i}</span>`;
-      const inp = document.createElement('input');
-      inp.type='text'; inp.maxLength=24; inp.placeholder='-';
-      inp.value = (t.discounts && t.discounts[String(i)]) || '';
-      inp.dataset.tier = tier; inp.dataset.slot = String(i);
-      field.appendChild(inp); grid.appendChild(field);
+  ['gold', 'green', 'violet'].forEach(tier => {
+    const data = tiers.find(item => item.tier === tier) || { tier, discounts: {} };
+    let slots = '';
+    for (let i = 1; i <= 8; i += 1) {
+      const value = (data.discounts && data.discounts[String(i)]) || '';
+      slots += `<label class="tier-slot"><span>Sello ${i}</span><input type="text" maxlength="24" placeholder="Sin beneficio" value="${esc(value)}" data-tier="${tier}" data-slot="${i}" aria-label="Beneficio del sello ${i} para nivel ${tierName(tier)}"></label>`;
     }
-    card.appendChild(grid);
+    const card = document.createElement('div');
+    card.className = `tier-editor tier-editor--${tier}`;
+    card.innerHTML = `
+      <div class="tier-editor__head">
+        <strong>${names[tier]}</strong>
+        <span class="tier-badge tier-badge--${tier}">${tierName(tier)}</span>
+      </div>
+      <div class="tier-editor__grid">${slots}</div>`;
     wrap.appendChild(card);
   });
 }
 
 async function saveTiers() {
-  showErr('loyalty-tiers-error','');
+  showErr('loyalty-tiers-error', '');
+  const button = $('loyalty-tiers-save');
+  if (button) { button.disabled = true; button.textContent = 'Guardando'; }
   try {
-    const byTier = {gold:{},green:{},violet:{}};
-    document.querySelectorAll('#loyalty-tiers-editor input[data-tier]').forEach(inp => {
-      const v = inp.value.trim();
-      if (v) byTier[inp.dataset.tier][inp.dataset.slot] = v;
+    const byTier = { gold: {}, green: {}, violet: {} };
+    document.querySelectorAll('#loyalty-tiers-editor input[data-tier]').forEach(input => {
+      const value = input.value.trim();
+      if (value) byTier[input.dataset.tier][input.dataset.slot] = value;
     });
-    for (const tier of ['gold','green','violet']) {
+    for (const tier of ['gold', 'green', 'violet']) {
       await api(`loyalty_tiers?tier=eq.${tier}`, {
-        method:'PATCH', prefer:'return=minimal',
-        body: JSON.stringify({ discounts: byTier[tier] })
+        method: 'PATCH',
+        prefer: 'return=minimal',
+        body: { discounts: byTier[tier] }
       });
     }
     toast('Beneficios guardados.');
     await loadLoyalty();
-  } catch(e) { showErr('loyalty-tiers-error', e.message); }
+  } catch (error) {
+    showErr('loyalty-tiers-error', error.message);
+  } finally {
+    if (button) { button.disabled = false; button.textContent = 'Guardar beneficios'; }
+  }
 }
 
 function wire() {
   const form = $('loyalty-client-form');
   if (form) form.addEventListener('submit', createClient);
-  const saveBtn = $('ld-save'); if (saveBtn) saveBtn.addEventListener('click', saveDetail);
-  const passBtn = $('ld-pass'); if (passBtn) passBtn.addEventListener('click', resetPassword);
-  const delBtn = $('ld-delete'); if (delBtn) delBtn.addEventListener('click', deleteClient);
-  const minus = $('ld-minus'); if (minus) minus.addEventListener('click', ()=>{ const c=selected(); if(!c) return; c.stamps=Math.max(0,c.stamps-1); $('ld-stamps-count').textContent=String(c.stamps); renderStamps(c); renderClients(); });
-  const plus = $('ld-plus'); if (plus) plus.addEventListener('click', ()=>{ const c=selected(); if(!c) return; c.stamps=Math.min(8,c.stamps+1); $('ld-stamps-count').textContent=String(c.stamps); renderStamps(c); renderClients(); });
-  const reset = $('ld-reset'); if (reset) reset.addEventListener('click', ()=>{ const c=selected(); if(!c) return; c.stamps=0; $('ld-stamps-count').textContent='0'; renderStamps(c); renderClients(); });
-  const tierSel = $('ld-tier'); if (tierSel) tierSel.addEventListener('change', ()=>{ const c=selected(); if(!c) return; c.tier=tierSel.value; renderStamps(c); renderClients(); });
-  const saveTiersBtn = $('loyalty-tiers-save'); if (saveTiersBtn) saveTiersBtn.addEventListener('click', saveTiers);
+  const saveButton = $('ld-save');
+  if (saveButton) saveButton.addEventListener('click', saveDetail);
+  const passForm = $('ld-pass-form');
+  if (passForm) passForm.addEventListener('submit', resetPassword);
+  const deleteButton = $('ld-delete');
+  if (deleteButton) deleteButton.addEventListener('click', deleteClient);
 
-  // load when panel becomes visible (tab click) and also on demand
-  document.addEventListener('click', (e) => {
-    const tab = e.target.closest && e.target.closest('#tab-loyalty');
+  const minus = $('ld-minus');
+  if (minus) minus.addEventListener('click', () => {
+    const c = selected();
+    if (!c) return;
+    c.stamps = Math.max(0, c.stamps - 1);
+    syncStamps(c);
+  });
+  const plus = $('ld-plus');
+  if (plus) plus.addEventListener('click', () => {
+    const c = selected();
+    if (!c) return;
+    c.stamps = Math.min(8, c.stamps + 1);
+    syncStamps(c);
+  });
+  const reset = $('ld-reset');
+  if (reset) reset.addEventListener('click', () => {
+    const c = selected();
+    if (!c) return;
+    c.stamps = 0;
+    syncStamps(c);
+  });
+
+  const tierPicker = document.querySelector('.tier-picker');
+  if (tierPicker) {
+    tierPicker.addEventListener('click', event => {
+      const button = event.target.closest('button[data-tier]');
+      if (!button) return;
+      setTier(button.dataset.tier);
+    });
+  }
+
+  const clientList = $('loyalty-clients-list');
+  if (clientList) {
+    clientList.addEventListener('click', event => {
+      const button = event.target.closest('[data-sel]');
+      if (!button) return;
+      selectedId = button.dataset.sel;
+      renderClients();
+      renderDetail();
+      const selectedButton = clientList.querySelector(`[data-sel="${selectedId}"]`);
+      if (selectedButton) selectedButton.focus({ preventScroll: true });
+    });
+  }
+
+  const saveTiersButton = $('loyalty-tiers-save');
+  if (saveTiersButton) saveTiersButton.addEventListener('click', saveTiers);
+
+  document.addEventListener('alubstech:panel-ready', loadLoyalty);
+  document.addEventListener('click', event => {
+    const tab = event.target.closest && event.target.closest('#tab-loyalty');
     if (tab) loadLoyalty();
   });
-  // if landing directly (unlikely) try load after a bit
-  setTimeout(()=>{ if (readSession()) loadLoyalty(); }, 1200);
 }
 
-if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', wire); else wire();
+if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', wire);
+else wire();

@@ -6,11 +6,12 @@
 <title>Panel del taller | AlbusTech</title>
 <meta name="description" content="Panel privado de AlbusTech para administrar turnos, cierres, bloqueos, servicios y horarios del taller.">
 <meta name="robots" content="noindex, nofollow">
-<meta name="theme-color" content="#F2ECE1">
+<meta name="theme-color" content="#05070B">
 <link rel="icon" href="assets/logo.png" type="image/png">
 <link rel="preload" href="assets/fonts/archivo-var-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="assets/fonts/plexmono-400-latin.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="assets/styles.css?v=2">
+<link rel="stylesheet" href="assets/styles.css?v=3">
+<link rel="stylesheet" href="assets/panel.css?v=1">
 <script>
   (function () {
     var root = document.documentElement;
@@ -25,6 +26,8 @@
       var allowed = savedMotion === 'full' || (savedMotion !== 'reduced' && window.matchMedia('(prefers-reduced-motion: no-preference)').matches);
       root.dataset.motion = allowed ? 'full' : 'reduced';
       root.classList.add('js');
+      var themeMeta = document.querySelector('meta[name="theme-color"]');
+      if (themeMeta) themeMeta.setAttribute('content', root.dataset.theme === 'dark' ? '#05070B' : '#E7F6FA');
     } catch (e) {
       root.dataset.motion = 'reduced';
       root.classList.add('js');
@@ -33,6 +36,43 @@
 </script>
 </head>
 <body class="admin-body">
+
+<div class="panel-bg" aria-hidden="true">
+  <svg viewBox="0 0 1440 900" preserveAspectRatio="xMidYMid slice" focusable="false">
+    <g class="panel-bg__traces">
+      <path pathLength="1" style="--i:0" d="M-40 126H140L196 182H340L392 130H540"/>
+      <path pathLength="1" style="--i:1" d="M72-20V150L150 228V390L96 442V620L152 676V920"/>
+      <path pathLength="1" style="--i:2" d="M1480 92H1240L1178 154H980L918 92H790"/>
+      <path pathLength="1" style="--i:3" d="M1480 310H1320L1270 260H1080L1020 320H880"/>
+      <path pathLength="1" style="--i:4" d="M240 920V760L310 690H520L586 624H760L806 670H1080"/>
+      <path pathLength="1" style="--i:5" d="M1480 560H1300L1240 620V740L1180 800V920"/>
+      <path pathLength="1" style="--i:6" d="M392 130V210L424 242H540"/>
+      <path pathLength="1" style="--i:7" d="M1178 154V212L1140 250H1010"/>
+      <path pathLength="1" style="--i:8" d="M586 624V540L636 490H780"/>
+      <path pathLength="1" style="--i:9" d="M980 154H870L838 186H730"/>
+      <path pathLength="1" style="--i:10" d="M310 690V610L270 570H150"/>
+      <path pathLength="1" style="--i:11" d="M1080 320H1180L1220 360V440"/>
+      <path pathLength="1" style="--i:12" d="M-30 470H110L158 518H330"/>
+      <path pathLength="1" style="--i:13" d="M560 420H690L734 466H900"/>
+    </g>
+    <g class="panel-bg__nodes">
+      <circle style="--i:0" cx="196" cy="182" r="3.4"/>
+      <circle style="--i:1" cx="392" cy="130" r="3.4"/>
+      <circle style="--i:2" cx="1178" cy="154" r="3.4"/>
+      <circle style="--i:3" cx="1270" cy="260" r="3.4"/>
+      <circle style="--i:4" cx="586" cy="624" r="3.4"/>
+      <circle style="--i:5" cx="1240" cy="620" r="3.4"/>
+      <circle style="--i:6" cx="424" cy="242" r="3"/>
+      <circle style="--i:7" cx="1140" cy="250" r="3"/>
+      <circle style="--i:8" cx="636" cy="490" r="3"/>
+      <circle style="--i:9" cx="838" cy="186" r="3"/>
+      <circle style="--i:10" cx="270" cy="570" r="3"/>
+      <circle style="--i:11" cx="1220" cy="360" r="3"/>
+      <circle style="--i:12" cx="158" cy="518" r="3"/>
+      <circle style="--i:13" cx="734" cy="466" r="3"/>
+    </g>
+  </svg>
+</div>
 
 <a class="skip-link" href="#admin-main">Saltar al contenido</a>
 
@@ -69,7 +109,7 @@
         <div class="panel admin-login__card">
           <span class="reg reg--tl" aria-hidden="true"></span>
           <span class="reg reg--br" aria-hidden="true"></span>
-          <p class="eyebrow mono">Acceso privado</p>
+          <p class="eyebrow mono"><span class="eyebrow__mark" aria-hidden="true"></span>Acceso privado</p>
           <h1 id="login-title" tabindex="-1">Panel del taller</h1>
           <p class="admin-login__intro">Entrá con la cuenta de administración para confirmar turnos, cerrar días y ajustar la agenda.</p>
 
@@ -97,45 +137,65 @@
     <section id="panel-view" hidden aria-labelledby="panel-title">
       <header class="admin-top">
         <div>
-          <p class="eyebrow mono">Administración</p>
+          <p class="eyebrow mono"><span class="eyebrow__mark" aria-hidden="true"></span>Administración</p>
           <h1 id="panel-title" tabindex="-1">Agenda del taller</h1>
           <p class="fine-note" id="session-note">Sesión iniciada.</p>
         </div>
         <div class="admin-top__actions">
+          <span class="admin-live" aria-hidden="true"><span class="admin-live__dot"></span><span id="live-clock">En vivo</span></span>
           <button class="btn btn--small" id="refresh-btn" type="button">Actualizar datos</button>
           <p class="mono-label" id="updated-note"></p>
         </div>
       </header>
 
       <div class="stats" aria-label="Resumen de la agenda">
-        <div class="stat">
-          <p class="mono-label">Pendientes</p>
-          <p class="stat__value" id="stat-pending">0</p>
-          <p class="stat__note" id="stat-pending-note">Turnos por confirmar.</p>
-        </div>
-        <div class="stat">
-          <p class="mono-label">Hoy</p>
-          <p class="stat__value" id="stat-today">0</p>
-          <p class="stat__note" id="stat-today-note">Turnos activos para hoy.</p>
-        </div>
-        <div class="stat">
-          <p class="mono-label">Próximo turno</p>
-          <p class="stat__value stat__value--small" id="stat-next">Sin turnos</p>
-          <p class="stat__note" id="stat-next-note">No hay turnos próximos.</p>
-        </div>
-        <div class="stat">
-          <p class="mono-label">En agenda</p>
-          <p class="stat__value" id="stat-upcoming">0</p>
-          <p class="stat__note" id="stat-upcoming-note">Turnos activos por delante.</p>
-        </div>
+        <button class="stat stat--action reveal" type="button" data-quick="pending" data-tone="warn">
+          <span class="mono-label stat__label">Pendientes</span>
+          <span class="stat__value" id="stat-pending">0</span>
+          <span class="stat__note" id="stat-pending-note">Turnos por confirmar.</span>
+          <span class="stat__action">Ver pendientes</span>
+        </button>
+        <button class="stat stat--action reveal" type="button" data-quick="today" data-tone="cyan">
+          <span class="mono-label stat__label">Hoy</span>
+          <span class="stat__value" id="stat-today">0</span>
+          <span class="stat__note" id="stat-today-note">Turnos activos para hoy.</span>
+          <span class="stat__action">Ver los de hoy</span>
+        </button>
+        <button class="stat stat--action reveal" type="button" data-quick="next" data-tone="violet">
+          <span class="mono-label stat__label">Próximo turno</span>
+          <span class="stat__value stat__value--small" id="stat-next">Sin turnos</span>
+          <span class="stat__note" id="stat-next-note">No hay turnos próximos.</span>
+          <span class="stat__action">Ver próximos</span>
+        </button>
+        <button class="stat stat--action reveal" type="button" data-quick="upcoming" data-tone="ok">
+          <span class="mono-label stat__label">En agenda</span>
+          <span class="stat__value" id="stat-upcoming">0</span>
+          <span class="stat__note" id="stat-upcoming-note">Turnos activos por delante.</span>
+          <span class="stat__action">Ver agenda</span>
+        </button>
       </div>
 
       <div class="tabs" role="tablist" aria-label="Secciones del panel">
-        <button class="tab" role="tab" id="tab-bookings" aria-controls="panel-bookings" aria-selected="true" tabindex="0">Turnos <span class="tab__count" id="tab-count">0</span></button>
-        <button class="tab" role="tab" id="tab-agenda" aria-controls="panel-agenda" aria-selected="false" tabindex="-1">Cierres y bloqueos</button>
-        <button class="tab" role="tab" id="tab-services" aria-controls="panel-services" aria-selected="false" tabindex="-1">Servicios</button>
-        <button class="tab" role="tab" id="tab-hours" aria-controls="panel-hours" aria-selected="false" tabindex="-1">Horarios</button>
-        <button class="tab" role="tab" id="tab-loyalty" aria-controls="panel-loyalty" aria-selected="false" tabindex="-1">Tarjetas</button>
+        <button class="tab" role="tab" id="tab-bookings" aria-controls="panel-bookings" aria-selected="true" tabindex="0">
+          <svg class="tab__icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="3" y="5" width="18" height="16" rx="2"></rect><path d="M8 3v4M16 3v4M3 10h18M8 14h3M13 14h3M8 17h3"></path></svg>
+          Turnos <span class="tab__count" id="tab-count">0</span>
+        </button>
+        <button class="tab" role="tab" id="tab-agenda" aria-controls="panel-agenda" aria-selected="false" tabindex="-1">
+          <svg class="tab__icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="4" y="5" width="16" height="16" rx="2"></rect><path d="M8 3v4M16 3v4M4 11h16M9 15l6 3M15 15l-6 3"></path></svg>
+          Cierres y bloqueos
+        </button>
+        <button class="tab" role="tab" id="tab-services" aria-controls="panel-services" aria-selected="false" tabindex="-1">
+          <svg class="tab__icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L4 17l3 3 5.3-5.3a4 4 0 0 0 5.4-5.4l-2.6 2.6-2.4-.6-.6-2.4 2.6-2.6z"></path></svg>
+          Servicios
+        </button>
+        <button class="tab" role="tab" id="tab-hours" aria-controls="panel-hours" aria-selected="false" tabindex="-1">
+          <svg class="tab__icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="8.5"></circle><path d="M12 7.5V12l3 2"></path></svg>
+          Horarios
+        </button>
+        <button class="tab" role="tab" id="tab-loyalty" aria-controls="panel-loyalty" aria-selected="false" tabindex="-1">
+          <svg class="tab__icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="3" y="5" width="18" height="14" rx="2"></rect><path d="M3 10h18M7 15h4"></path></svg>
+          Tarjetas
+        </button>
       </div>
 
       <div role="tabpanel" id="panel-bookings" aria-labelledby="tab-bookings" tabindex="0">
@@ -180,13 +240,18 @@
 
       <div role="tabpanel" id="panel-agenda" aria-labelledby="tab-agenda" tabindex="0" hidden>
         <div class="admin-split">
-          <section class="panel admin-section" aria-labelledby="closures-title">
+          <section class="panel admin-section reveal" aria-labelledby="closures-title">
             <span class="reg reg--tl" aria-hidden="true"></span>
             <span class="reg reg--br" aria-hidden="true"></span>
             <header class="admin-section__head">
-              <div>
-                <p class="mono-label">Días completos</p>
-                <h2 id="closures-title">Cierres</h2>
+              <div class="admin-section__title">
+                <span class="admin-section__icon" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" focusable="false"><rect x="4" y="5" width="16" height="16" rx="2"></rect><path d="M8 3v4M16 3v4M4 11h16M9 15l6 3M15 15l-6 3"></path></svg>
+                </span>
+                <div>
+                  <p class="mono-label">Días completos</p>
+                  <h2 id="closures-title">Cierres</h2>
+                </div>
               </div>
             </header>
             <p class="admin-section__intro">Un cierre bloquea todo el día en la agenda pública, aunque el horario habitual esté abierto.</p>
@@ -210,13 +275,18 @@
             <p class="fine-note" id="closures-empty" hidden>No hay días cerrados cargados.</p>
           </section>
 
-          <section class="panel admin-section" aria-labelledby="blocks-title">
+          <section class="panel admin-section reveal" aria-labelledby="blocks-title">
             <span class="reg reg--tl" aria-hidden="true"></span>
             <span class="reg reg--br" aria-hidden="true"></span>
             <header class="admin-section__head">
-              <div>
-                <p class="mono-label">Franjas del día</p>
-                <h2 id="blocks-title">Bloqueos</h2>
+              <div class="admin-section__title">
+                <span class="admin-section__icon" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" focusable="false"><circle cx="12" cy="12" r="8.5"></circle><path d="M12 7.5V12l3 2"></path></svg>
+                </span>
+                <div>
+                  <p class="mono-label">Franjas del día</p>
+                  <h2 id="blocks-title">Bloqueos</h2>
+                </div>
               </div>
             </header>
             <p class="admin-section__intro">Para cortar una parte del día: un trámite, un retiro de equipo o una reparación larga.</p>
@@ -251,13 +321,18 @@
       </div>
 
       <div role="tabpanel" id="panel-services" aria-labelledby="tab-services" tabindex="0" hidden>
-        <section class="panel admin-section" aria-labelledby="services-title">
+        <section class="panel admin-section reveal" aria-labelledby="services-title">
           <span class="reg reg--tl" aria-hidden="true"></span>
           <span class="reg reg--br" aria-hidden="true"></span>
           <header class="admin-section__head">
-            <div>
-              <p class="mono-label">Carta de servicios</p>
-              <h2 id="services-title">Servicios y duraciones</h2>
+            <div class="admin-section__title">
+              <span class="admin-section__icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" focusable="false"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L4 17l3 3 5.3-5.3a4 4 0 0 0 5.4-5.4l-2.6 2.6-2.4-.6-.6-2.4 2.6-2.6z"></path></svg>
+              </span>
+              <div>
+                <p class="mono-label">Carta de servicios</p>
+                <h2 id="services-title">Servicios y duraciones</h2>
+              </div>
             </div>
           </header>
           <p class="admin-section__intro">La duración define cuánto ocupa cada turno en la agenda. Los servicios no se borran: se desactivan para que dejen de aparecer en el sitio.</p>
@@ -270,119 +345,175 @@
       </div>
 
       <div role="tabpanel" id="panel-hours" aria-labelledby="tab-hours" tabindex="0" hidden>
-        <section class="panel admin-section" aria-labelledby="hours-title">
+        <section class="panel admin-section reveal" aria-labelledby="hours-title">
           <span class="reg reg--tl" aria-hidden="true"></span>
           <span class="reg reg--br" aria-hidden="true"></span>
           <header class="admin-section__head">
-            <div>
-              <p class="mono-label">Semana habitual</p>
-              <h2 id="hours-title">Horario de atención</h2>
+            <div class="admin-section__title">
+              <span class="admin-section__icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" focusable="false"><circle cx="12" cy="12" r="8.5"></circle><path d="M12 7.5V12l3 2"></path></svg>
+              </span>
+              <div>
+                <p class="mono-label">Semana habitual</p>
+                <h2 id="hours-title">Horario de atención</h2>
+              </div>
+            </div>
+            <div class="hours-legend" aria-hidden="true">
+              <span><i class="legend-dot legend-dot--open"></i> Abierto</span>
+              <span><i class="legend-dot legend-dot--break"></i> Pausa</span>
             </div>
           </header>
           <p class="admin-section__intro">Los turnos se generan cada 30 minutos dentro de este horario, salteando la pausa. Los cierres y bloqueos se aplican por encima.</p>
 
           <form id="hours-form" novalidate>
-            <div class="table-wrap">
-              <table class="hours-editor">
-                <caption class="visually-hidden">Horario de atención por día de la semana</caption>
-                <thead>
-                  <tr>
-                    <th scope="col">Día</th>
-                    <th scope="col">Desde</th>
-                    <th scope="col">Hasta</th>
-                    <th scope="col">Pausa desde</th>
-                    <th scope="col">Pausa hasta</th>
-                  </tr>
-                </thead>
-                <tbody id="hours-editor-body"></tbody>
-              </table>
+            <div class="hours-tools">
+              <p class="mono-label" id="hours-summary" aria-live="polite">Cargando horarios.</p>
+              <div class="hours-copy">
+                <label class="mono-label" for="hours-copy-source">Copiar desde</label>
+                <select id="hours-copy-source">
+                  <option value="1">Lunes</option>
+                  <option value="2">Martes</option>
+                  <option value="3">Miércoles</option>
+                  <option value="4">Jueves</option>
+                  <option value="5">Viernes</option>
+                  <option value="6">Sábado</option>
+                  <option value="0">Domingo</option>
+                </select>
+                <button class="btn btn--small" type="button" id="hours-copy-all">Copiar a todos</button>
+              </div>
             </div>
+            <div class="hours-grid" id="hours-editor-body"></div>
             <p class="form-error" id="hours-error" role="alert" hidden></p>
-            <div class="admin-form__actions">
-              <button class="btn btn--primary btn--small" type="submit">Guardar horarios</button>
-              <p class="fine-note">Dejá la pausa vacía si no hay corte al mediodía.</p>
+            <div class="hours-savebar">
+              <p class="hours-savebar__state" id="hours-dirty">Sin cambios pendientes</p>
+              <div class="admin-form__actions">
+                <p class="fine-note">Dejá la pausa apagada si no hay corte al mediodía.</p>
+                <button class="btn btn--primary btn--small" type="submit" id="hours-save">Guardar horarios</button>
+              </div>
             </div>
           </form>
         </section>
       </div>
 
       <div role="tabpanel" id="panel-loyalty" aria-labelledby="tab-loyalty" tabindex="0" hidden>
-        <div class="admin-split">
-          <section class="panel admin-section" aria-labelledby="loyalty-clients-title">
+        <div class="admin-split admin-split--loyalty">
+          <section class="panel admin-section reveal" aria-labelledby="loyalty-clients-title">
             <span class="reg reg--tl" aria-hidden="true"></span>
             <span class="reg reg--br" aria-hidden="true"></span>
             <header class="admin-section__head">
-              <div>
-                <p class="mono-label">Fidelización</p>
-                <h2 id="loyalty-clients-title">Clientes (tarjeta)</h2>
+              <div class="admin-section__title">
+                <span class="admin-section__icon" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" focusable="false"><rect x="3" y="5" width="18" height="14" rx="2"></rect><path d="M3 10h18M7 15h4"></path></svg>
+                </span>
+                <div>
+                  <p class="mono-label">Fidelización</p>
+                  <h2 id="loyalty-clients-title">Clientes (tarjeta)</h2>
+                </div>
               </div>
             </header>
             <p class="admin-section__intro">Creá el usuario del cliente (solo admin). El cliente entra en <code>/tarjeta.html</code> con su usuario y contraseña para ver su tarjeta (solo lectura).</p>
-            <form class="admin-form" id="loyalty-client-form" novalidate>
+            <form class="admin-form admin-form--card" id="loyalty-client-form" novalidate>
               <div class="admin-form__row">
                 <div class="field"><label for="lc-name">Nombre</label><input id="lc-name" type="text" maxlength="80" required></div>
                 <div class="field"><label for="lc-username">Usuario</label><input id="lc-username" type="text" maxlength="30" placeholder="ej: juan.perez" required></div>
               </div>
               <div class="admin-form__row">
-                <div class="field"><label for="lc-password">Contraseña</label><input id="lc-password" type="text" minlength="6" required></div>
+                <div class="field"><label for="lc-password">Contraseña</label><input id="lc-password" type="text" minlength="6" maxlength="72" required></div>
                 <div class="field"><label for="lc-tier">Nivel</label>
-                  <select id="lc-tier"><option value="gold">Nivel 1 - Dorado</option><option value="green">Nivel 2 - Verde</option><option value="violet">Nivel 3 - Violeta</option></select>
+                  <select id="lc-tier"><option value="gold">Nivel 1 · Dorado</option><option value="green">Nivel 2 · Verde</option><option value="violet">Nivel 3 · Violeta</option></select>
                 </div>
               </div>
               <p class="form-error" id="loyalty-client-error" role="alert" hidden></p>
               <button class="btn btn--primary btn--small" type="submit">Crear cliente</button>
             </form>
-            <ul class="mini-list" id="loyalty-clients-list" style="margin-top:14px"></ul>
+            <p class="inline-error" id="loyalty-load-error" role="alert" hidden></p>
+            <ul class="client-list" id="loyalty-clients-list"></ul>
             <p class="fine-note" id="loyalty-clients-empty" hidden>No hay clientes cargados.</p>
           </section>
 
-          <section class="panel admin-section" aria-labelledby="loyalty-detail-title">
+          <section class="panel admin-section reveal" aria-labelledby="loyalty-detail-title">
             <span class="reg reg--tl" aria-hidden="true"></span>
             <span class="reg reg--br" aria-hidden="true"></span>
             <header class="admin-section__head">
-              <div>
-                <p class="mono-label">Tarjeta seleccionada</p>
-                <h2 id="loyalty-detail-title">Sellos y nivel</h2>
+              <div class="admin-section__title">
+                <span class="admin-section__icon" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" focusable="false"><path d="M12 3.5l2.5 5.2 5.7.8-4.1 4 1 5.7-5.1-2.7-5.1 2.7 1-5.7-4.1-4 5.7-.8L12 3.5z"></path></svg>
+                </span>
+                <div>
+                  <p class="mono-label">Tarjeta seleccionada</p>
+                  <h2 id="loyalty-detail-title">Sellos y nivel</h2>
+                </div>
               </div>
             </header>
-            <div id="loyalty-detail-empty" class="fine-note">Seleccioná un cliente para ver su tarjeta.</div>
+            <div id="loyalty-detail-empty" class="detail-empty">
+              <span class="detail-empty__icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" focusable="false"><rect x="3" y="5" width="18" height="14" rx="2"></rect><path d="M3 10h18M7 15h4"></path></svg>
+              </span>
+              <p>Seleccioná un cliente de la lista para ver y editar su tarjeta.</p>
+            </div>
             <div id="loyalty-detail" hidden>
-              <p><strong id="ld-name"></strong> <span class="mono-label" id="ld-user"></span></p>
-              <div class="admin-form__row" style="margin-top:10px">
-                <div class="field"><label for="ld-tier">Nivel</label>
-                  <select id="ld-tier"><option value="gold">Nivel 1 - Dorado</option><option value="green">Nivel 2 - Verde</option><option value="violet">Nivel 3 - Violeta</option></select>
-                </div>
-                <div class="field"><label>Sellos: <span id="ld-stamps-count">0</span> / 8</label>
-                  <div style="display:flex;gap:8px;flex-wrap:wrap">
-                    <button class="btn btn--small" type="button" id="ld-minus">-1</button>
-                    <button class="btn btn--small" type="button" id="ld-plus">+1</button>
-                    <button class="btn btn--small" type="button" id="ld-reset">Reiniciar</button>
-                  </div>
+              <div class="loyalty-detail__person">
+                <span class="avatar" id="ld-avatar" aria-hidden="true">--</span>
+                <div>
+                  <p class="loyalty-detail__name"><strong id="ld-name"></strong><span class="tier-badge tier-badge--gold" id="ld-tier-badge">Dorado</span></p>
+                  <p class="loyalty-detail__sub" id="ld-user"></p>
                 </div>
               </div>
-              <div id="ld-stamps" style="display:grid;grid-template-columns:repeat(8,1fr);gap:8px;margin:14px 0"></div>
-              <div style="display:flex;gap:8px;flex-wrap:wrap">
+              <div class="field">
+                <label id="ld-tier-label">Nivel de la tarjeta</label>
+                <div class="tier-picker" role="group" aria-labelledby="ld-tier-label">
+                  <button class="tier-option tier-option--gold" type="button" data-tier="gold" aria-pressed="false">Nivel 1<br>Dorado</button>
+                  <button class="tier-option tier-option--green" type="button" data-tier="green" aria-pressed="false">Nivel 2<br>Verde</button>
+                  <button class="tier-option tier-option--violet" type="button" data-tier="violet" aria-pressed="false">Nivel 3<br>Violeta</button>
+                </div>
+                <input id="ld-tier" type="hidden" value="gold">
+              </div>
+              <div class="field">
+                <div class="field__head">
+                  <label id="ld-stamps-label">Sellos de la tarjeta</label>
+                  <span class="mono-label"><span id="ld-stamps-count">0</span> / 8</span>
+                </div>
+                <div class="stamp-grid" id="ld-stamps" role="group" aria-labelledby="ld-stamps-label"></div>
+                <div class="stamp-stepper">
+                  <button class="stepper-btn" type="button" id="ld-minus" aria-label="Quitar un sello">−</button>
+                  <button class="stepper-btn" type="button" id="ld-plus" aria-label="Agregar un sello">+</button>
+                  <button class="btn btn--small btn--ghost" type="button" id="ld-reset">Reiniciar</button>
+                  <span class="fine-note" id="ld-stamp-hint">Tocá un sello para marcar hasta ahí.</span>
+                </div>
+              </div>
+              <div class="loyalty-detail__actions">
                 <button class="btn btn--small btn--primary" type="button" id="ld-save">Guardar cambios</button>
-                <button class="btn btn--small" type="button" id="ld-pass">Nueva contraseña</button>
                 <button class="btn btn--small btn--row" type="button" id="ld-delete">Eliminar cliente</button>
               </div>
+              <form class="loyalty-reset" id="ld-pass-form" novalidate>
+                <div class="field">
+                  <label for="ld-pass-input">Nueva contraseña (mínimo 6)</label>
+                  <input id="ld-pass-input" type="text" minlength="6" maxlength="72" autocomplete="off" placeholder="Nueva contraseña">
+                </div>
+                <button class="btn btn--small" type="submit" id="ld-pass">Actualizar contraseña</button>
+              </form>
               <p class="form-error" id="loyalty-detail-error" role="alert" hidden></p>
             </div>
           </section>
         </div>
 
-        <section class="panel admin-section" aria-labelledby="loyalty-tiers-title" style="margin-top:16px">
+        <section class="panel admin-section reveal" aria-labelledby="loyalty-tiers-title">
           <span class="reg reg--tl" aria-hidden="true"></span>
           <span class="reg reg--br" aria-hidden="true"></span>
           <header class="admin-section__head">
-            <div>
-              <p class="mono-label">Configuración por nivel</p>
-              <h2 id="loyalty-tiers-title">Beneficios por sello</h2>
+            <div class="admin-section__title">
+              <span class="admin-section__icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" focusable="false"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"></path></svg>
+              </span>
+              <div>
+                <p class="mono-label">Configuración por nivel</p>
+                <h2 id="loyalty-tiers-title">Beneficios por sello</h2>
+              </div>
             </div>
           </header>
           <p class="admin-section__intro">Definí el beneficio de cada casilla para cada nivel. Esto es lo que ve el cliente en su tarjeta. Ej: "10%", "20%", "SERVICIO GRATIS".</p>
-          <div id="loyalty-tiers-editor" class="services-editor"></div>
-          <div style="margin-top:10px"><button class="btn btn--small btn--primary" type="button" id="loyalty-tiers-save">Guardar beneficios</button></div>
+          <div id="loyalty-tiers-editor" class="tiers-editor"></div>
+          <div class="tiers-save"><button class="btn btn--small btn--primary" type="button" id="loyalty-tiers-save">Guardar beneficios</button></div>
           <p class="form-error" id="loyalty-tiers-error" role="alert" hidden></p>
         </section>
       </div>
@@ -412,10 +543,8 @@
 
 <p class="toast" id="toast" role="status" aria-live="polite" hidden></p>
 
-<script type="module" src="assets/admin.js?v=2"></script>
-<script type="module" src="assets/loyalty-admin.js?v=2"></script>
-<script type="module" src="assets/fx.js?v=2"></script>
+<script type="module" src="assets/admin.js?v=4"></script>
+<script type="module" src="assets/loyalty-admin.js?v=3"></script>
+<script type="module" src="assets/fx.js?v=4"></script>
 </body>
 </html>
-
-

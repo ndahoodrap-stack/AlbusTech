@@ -1265,7 +1265,171 @@ function hide(node) { if (node) node.hidden = true; }
 /* Login unificado (header)                                           */
 /* ------------------------------------------------------------------ */
 
-const UNIFIED_SESSION_KEY = 'alubstech-unified-session';
+const ADMIN_SESSION_KEY = 'alubstech-admin-session';
+const CLIENT_SESSION_KEY = 'albustech-client-session';
+const LEGACY_UNIFIED_KEY = 'alubstech-unified-session';
+
+function readStored(key) {
+  try {
+    const raw = localStorage.getItem(key);
+    return raw ? JSON.parse(raw) : null;
+  } catch { return null; }
+}
+function writeStored(key, value) {
+  try { localStorage.setItem(key, JSON.stringify(value)); } catch {}
+}
+function clearStored(key) {
+  try { localStorage.removeItem(key); } catch {}
+}
+
+function adminDisplayName(session) {
+  const email = String((session && session.email) || '').trim().toLowerCase();
+  if (!email || email === 'admin@alubstech.app') return 'Admin';
+  const local = email.split('@')[0].replace(/[._-]+/g, ' ').trim();
+  if (!local) return 'Admin';
+  return local.replace(/\b\w/g, letter => letter.toUpperCase());
+}
+
+function clientDisplayName(session) {
+  return (session && (session.name || session.username)) || 'Cliente';
+}
+
+async function refreshStoredSession(refreshToken) {
+  const res = await fetch(`${SUPABASE_URL}/auth/v1/token?grant_type=refresh_token`, {
+    method: 'POST',
+    headers: { apikey: SUPABASE_KEY, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ refresh_token: refreshToken }),
+    signal: timeoutSignal(10000)
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok || !data.access_token) throw new Error('No se pudo renovar la sesión.');
+  return data;
+}
+
+async function ensureFreshStoredSession(key) {
+  let session = readStored(key);
+  if (!session || !session.access_token) return null;
+  if (!session.expires_at || session.expires_at - Date.now() < 60000) {
+    if (!session.refresh_token) {
+      clearStored(key);
+      return null;
+    }
+    try {
+      const data = await refreshStoredSession(session.refresh_token);
+      session = {
+        ...session,
+        access_token: data.access_token,
+        refresh_token: data.refresh_token || session.refresh_token,
+        expires_at: Date.now() + (Number(data.expires_in) || 3600) * 1000
+      };
+      writeStored(key, session);
+    } catch {
+      clearStored(key);
+      return null;
+    }
+  }
+  return session;
+}
+
+async function checkAdminToken(token) {
+  try {
+    const res = await fetch(`${SUPABASE_URL}/rest/v1/admins?select=user_id&limit=1`, {
+      headers: { apikey: SUPABASE_KEY, Authorization: `Bearer ${token}`, Accept: 'application/json' },
+      signal: timeoutSignal(10000)
+    });
+    if (res.status === 401 || res.status === 403) return false;
+    if (!res.ok) return true;
+    const rows = await res.json().catch(() => null);
+    return Array.isArray(rows) ? rows.length > 0 : true;
+  } catch {
+    return true;
+  }
+}
+
+async function checkClientToken(token) {
+  try {
+    const res = await fetch(`${SUPABASE_URL}/rest/v1/rpc/get_my_loyalty_card`, {
+      method: 'POST',
+      headers: { apikey: SUPABASE_KEY, Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+      body: '{}',
+      signal: timeoutSignal(10000)
+    });
+    if (res.status === 401 || res.status === 403) return { valid: false, card: null };
+    if (!res.ok) return { valid: true, card: null };
+    const card = await res.json().catch(() => null);
+    if (!card) return { valid: false, card: null };
+    return { valid: true, card };
+  } catch {
+    return { valid: true, card: null };
+  }
+}
+
+async function resolveHeaderProfile() {
+  const [adminSession, clientSession] = await Promise.all([
+    ensureFreshStoredSession(ADMIN_SESSION_KEY),
+    ensureFreshStoredSession(CLIENT_SESSION_KEY)
+  ]);
+
+  const candidates = [];
+  if (adminSession) candidates.push({ role: 'admin', session: adminSession });
+  if (clientSession) candidates.push({ role: 'client', session: clientSession });
+  candidates.sort((a, b) => {
+    const aTime = Number(a.session.ts) || Number(a.session.expires_at) || 0;
+    const bTime = Number(b.session.ts) || Number(b.session.expires_at) || 0;
+    return bTime - aTime;
+  });
+
+  for (const candidate of candidates) {
+    if (candidate.role === 'admin') {
+      const ok = await checkAdminToken(candidate.session.access_token);
+      if (!ok) {
+        clearStored(ADMIN_SESSION_KEY);
+        continue;
+      }
+      return { role: 'admin', name: adminDisplayName(candidate.session), href: 'admin.html' };
+    }
+    const check = await checkClientToken(candidate.session.access_token);
+    if (!check.valid) {
+      clearStored(CLIENT_SESSION_KEY);
+      continue;
+    }
+    if (check.card && check.card.name && candidate.session.name !== check.card.name) {
+      candidate.session.name = check.card.name;
+      writeStored(CLIENT_SESSION_KEY, candidate.session);
+    }
+    return {
+      role: 'client',
+      name: (check.card && check.card.name) || clientDisplayName(candidate.session),
+      href: 'tarjeta.html'
+    };
+  }
+  return null;
+}
+
+function renderHeaderProfile(profile) {
+  const wrap = document.getElementById('header-user');
+  const loginBtn = document.getElementById('unified-login-btn');
+  const link = document.getElementById('header-user-link');
+  const nameEl = document.getElementById('header-user-name');
+  if (!wrap || !loginBtn || !link || !nameEl) return;
+
+  if (!profile) {
+    wrap.hidden = true;
+    loginBtn.hidden = false;
+    return;
+  }
+
+  nameEl.textContent = `Hola, ${profile.name}`;
+  link.href = profile.href;
+  link.setAttribute('aria-label', `Hola, ${profile.name}. Ir a mi perfil`);
+  wrap.dataset.role = profile.role;
+  wrap.hidden = false;
+  loginBtn.hidden = true;
+}
+
+async function refreshHeaderProfile() {
+  renderHeaderProfile(await resolveHeaderProfile());
+}
 
 async function unifiedBoot() {
   const btn = document.getElementById('unified-login-btn');
@@ -1277,20 +1441,30 @@ async function unifiedBoot() {
   const password = document.getElementById('unified-password');
   const toggle = document.getElementById('unified-toggle-pass');
   const errorEl = document.getElementById('unified-login-error');
+  const logoutBtn = document.getElementById('header-logout-btn');
 
-  // Restaurar sesión unificada si existe
-  const saved = readUnifiedSession();
-  if (saved) {
-    try {
-      await validateAndRedirect(saved.username, saved.password);
-      return; // ya redirigió
-    } catch {
-      clearUnifiedSession(); // sesión inválida
+  // La sesión vieja guardaba usuario y contraseña en texto plano.
+  clearStored(LEGACY_UNIFIED_KEY);
+
+  await refreshHeaderProfile();
+
+  btn.addEventListener('click', () => {
+    hide(errorEl);
+    dialog.showModal();
+    if (username) username.focus();
+  });
+  dialog.addEventListener('click', event => {
+    if (event.target === dialog) dialog.close();
+  });
+  dialog.addEventListener('close', () => {
+    form.reset();
+    hide(errorEl);
+    password.type = 'password';
+    if (toggle) {
+      toggle.setAttribute('aria-pressed', 'false');
+      toggle.textContent = 'Mostrar';
     }
-  }
-
-  btn.addEventListener('click', () => dialog.showModal());
-  dialog.addEventListener('close', () => form.reset());
+  });
 
   if (toggle) {
     toggle.addEventListener('click', () => {
@@ -1300,6 +1474,30 @@ async function unifiedBoot() {
       toggle.textContent = show ? 'Ocultar' : 'Mostrar';
     });
   }
+
+  if (logoutBtn) {
+    logoutBtn.addEventListener('click', async () => {
+      const tokens = [readStored(ADMIN_SESSION_KEY), readStored(CLIENT_SESSION_KEY)]
+        .filter(session => session && session.access_token)
+        .map(session => session.access_token);
+      tokens.forEach(token => {
+        fetch(`${SUPABASE_URL}/auth/v1/logout`, {
+          method: 'POST',
+          headers: { apikey: SUPABASE_KEY, Authorization: `Bearer ${token}` }
+        }).catch(() => {});
+      });
+      clearStored(ADMIN_SESSION_KEY);
+      clearStored(CLIENT_SESSION_KEY);
+      clearStored(LEGACY_UNIFIED_KEY);
+      renderHeaderProfile(null);
+    });
+  }
+
+  window.addEventListener('storage', event => {
+    if (!event.key || [ADMIN_SESSION_KEY, CLIENT_SESSION_KEY, LEGACY_UNIFIED_KEY].includes(event.key)) {
+      refreshHeaderProfile();
+    }
+  });
 
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
@@ -1314,8 +1512,10 @@ async function unifiedBoot() {
     submit.disabled = true;
     submit.textContent = 'Entrando...';
     try {
-      await validateAndRedirect(user, pass);
-      storeUnifiedSession(user, pass);
+      const profile = await authenticateUser(user, pass);
+      form.reset();
+      dialog.close();
+      renderHeaderProfile(profile);
     } catch (err) {
       showError(errorEl, err.message);
     } finally {
@@ -1325,37 +1525,28 @@ async function unifiedBoot() {
   });
 }
 
-function readUnifiedSession() {
-  try { const raw = localStorage.getItem(UNIFIED_SESSION_KEY); return raw ? JSON.parse(raw) : null; } catch { return null; }
-}
-function storeUnifiedSession(username, password) {
-  try { localStorage.setItem(UNIFIED_SESSION_KEY, JSON.stringify({ username, password, ts: Date.now() })); } catch {}
-}
-function clearUnifiedSession() {
-  try { localStorage.removeItem(UNIFIED_SESSION_KEY); } catch {}
-}
-
-async function validateAndRedirect(username, password) {
+async function authenticateUser(username, password) {
   // 1) Intentar como admin (email o "Admin")
   const adminEmail = username.toLowerCase() === 'admin' ? 'admin@alubstech.app' : username;
   const adminResult = await tryAdminLogin(adminEmail, password);
   if (adminResult.success) {
-    if (adminResult.authData) storeAdminSession(adminResult.authData, adminEmail);
-    location.href = 'admin.html';
-    return;
+    storeAdminSession(adminResult.authData, adminEmail);
+    return { role: 'admin', name: adminDisplayName({ email: adminEmail }), href: 'admin.html' };
   }
   // 2) Intentar como cliente (usuario corto o email completo)
   const clientResult = await tryClientLogin(username, password);
   if (clientResult.success) {
-    if (clientResult.authData) storeClientSession(clientResult.authData);
-    location.href = 'tarjeta.html';
-    return;
+    storeClientSession(clientResult.authData, username, clientResult.card);
+    return {
+      role: 'client',
+      name: (clientResult.card && clientResult.card.name) || username,
+      href: 'tarjeta.html'
+    };
   }
   throw new Error('Usuario o contraseña incorrectos. Verificá tus datos.');
 }
 
 async function tryAdminLogin(email, password) {
-  const { SUPABASE_URL, SUPABASE_KEY } = await import('./config.js');
   const res = await fetch(`${SUPABASE_URL}/auth/v1/token?grant_type=password`, {
     method: 'POST',
     headers: { apikey: SUPABASE_KEY, 'Content-Type': 'application/json' },
@@ -1364,15 +1555,20 @@ async function tryAdminLogin(email, password) {
   const data = await res.json().catch(() => ({}));
   if (!res.ok || !data.access_token) return { success: false };
   // Verificar que tiene fila en public.admins
-  const adminCheck = await fetch(`${SUPABASE_URL}/rest/v1/admins?select=user_id&limit=1`, {
-    headers: { apikey: SUPABASE_KEY, Authorization: `Bearer ${data.access_token}` }
+  const admins = await checkAdminRows(data.access_token);
+  return { success: admins, authData: data };
+}
+
+async function checkAdminRows(token) {
+  const res = await fetch(`${SUPABASE_URL}/rest/v1/admins?select=user_id&limit=1`, {
+    headers: { apikey: SUPABASE_KEY, Authorization: `Bearer ${token}`, Accept: 'application/json' }
   });
-  const admins = await adminCheck.json().catch(() => []);
-  return { success: Array.isArray(admins) && admins.length > 0, authData: data };
+  if (!res.ok) return false;
+  const admins = await res.json().catch(() => []);
+  return Array.isArray(admins) && admins.length > 0;
 }
 
 async function tryClientLogin(username, password) {
-  const { SUPABASE_URL, SUPABASE_KEY } = await import('./config.js');
   const raw = username.trim().toLowerCase();
   const email = raw.includes('@') ? raw : `${raw}@clientes.albustech.app`;
   const res = await fetch(`${SUPABASE_URL}/auth/v1/token?grant_type=password`, {
@@ -1389,17 +1585,20 @@ async function tryClientLogin(username, password) {
     body: '{}'
   });
   const card = await cardCheck.json().catch(() => null);
-  return { success: !!card, authData: data };
+  return { success: !!card, authData: data, card };
 }
 
-function storeClientSession(authData) {
+function storeClientSession(authData, username, card) {
   const expiresIn = Number(authData.expires_in) || 3600;
   const session = {
     access_token: authData.access_token,
-    refresh_token: authData.refresh_token,
-    expires_at: Date.now() + expiresIn * 1000
+    refresh_token: authData.refresh_token || '',
+    expires_at: Date.now() + expiresIn * 1000,
+    username: username || '',
+    name: (card && card.name) || '',
+    ts: Date.now()
   };
-  try { localStorage.setItem('albustech-client-session', JSON.stringify(session)); } catch {}
+  writeStored(CLIENT_SESSION_KEY, session);
 }
 
 function storeAdminSession(authData, email) {
@@ -1408,9 +1607,10 @@ function storeAdminSession(authData, email) {
     access_token: authData.access_token,
     refresh_token: authData.refresh_token || '',
     expires_at: Date.now() + expiresIn * 1000,
-    email: email
+    email: email,
+    ts: Date.now()
   };
-  try { localStorage.setItem('alubstech-admin-session', JSON.stringify(session)); } catch {}
+  writeStored(ADMIN_SESSION_KEY, session);
 }
 
 function showError(node, msg) {

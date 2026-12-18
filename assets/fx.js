@@ -1,10 +1,11 @@
 /* AlbusTech - capa de interacción extra.
-   Mueve un spotlight dorado (variables --fx-x / --fx-y) sobre paneles,
+   Mueve un spotlight cian (variables --fx-x / --fx-y) sobre paneles,
    días del calendario, horarios y fichas cuando el puntero se acerca.
-   Sólo actúa con html[data-motion="full"]: con movimiento reducido el
-   sitio queda idéntico en función y los glows estáticos se ven igual. */
+   Además anima el fondo de circuitos del panel y revela las secciones
+   al hacer scroll o cambiar de pestaña. Sólo actúa con
+   html[data-motion="full"]: con movimiento reducido todo queda quieto. */
 
-const TARGETS = '.panel, .today-card, .cal-day, .slot, .service-row, .stat, .booking-card, .mini-item';
+const TARGETS = '.panel, .today-card, .cal-day, .slot, .service-row, .stat, .booking-card, .mini-item, .client-card, .service-editor, .day-card';
 
 let raf = null;
 let current = null;
@@ -58,3 +59,129 @@ document.addEventListener('pointerdown', () => {
   }
   flush();
 }, { passive: true });
+
+/* ------------------------------------------------------------------ */
+/* Fondo de circuitos: redibujo breve al cambiar de pestaña            */
+/* ------------------------------------------------------------------ */
+
+const panelBg = document.querySelector('.panel-bg');
+let circuitAnimations = [];
+
+function stopCircuits() {
+  circuitAnimations.forEach(animation => {
+    try { animation.cancel(); } catch (error) { /* animación ya terminada */ }
+  });
+  circuitAnimations = [];
+}
+
+function pulseCircuits() {
+  if (!motionFull() || !panelBg) return;
+  if (typeof panelBg.querySelectorAll !== 'function') return;
+
+  const paths = Array.from(panelBg.querySelectorAll('.panel-bg__traces path'));
+  const nodes = Array.from(panelBg.querySelectorAll('.panel-bg__nodes circle'));
+  if (!paths.length || typeof paths[0].animate !== 'function') return;
+
+  stopCircuits();
+
+  paths.forEach((path, index) => {
+    circuitAnimations.push(path.animate(
+      [{ strokeDashoffset: 1 }, { strokeDashoffset: 0 }],
+      {
+        duration: 780,
+        delay: index * 26,
+        easing: 'cubic-bezier(.22, .61, .36, 1)',
+        fill: 'backwards'
+      }
+    ));
+  });
+
+  nodes.forEach((node, index) => {
+    circuitAnimations.push(node.animate(
+      [{ opacity: 0 }, { opacity: 0.5 }],
+      {
+        duration: 440,
+        delay: 160 + index * 34,
+        easing: 'ease-out',
+        fill: 'backwards'
+      }
+    ));
+  });
+}
+
+document.addEventListener('alubstech:circuit', pulseCircuits);
+
+/* ------------------------------------------------------------------ */
+/* Revelado suave de secciones, tarjetas y filas del panel             */
+/* ------------------------------------------------------------------ */
+
+let revealObserver = null;
+let scanFrame = null;
+
+function revealAll() {
+  document.querySelectorAll('.admin-body .reveal').forEach(node => {
+    node.classList.add('is-in');
+  });
+}
+
+function scanReveal() {
+  const nodes = document.querySelectorAll('.admin-body .reveal');
+  if (!nodes.length) return;
+
+  if (!motionFull()) {
+    nodes.forEach(node => node.classList.add('is-in'));
+    return;
+  }
+
+  if (!revealObserver) {
+    revealAll();
+    return;
+  }
+
+  nodes.forEach(node => {
+    if (node.dataset.revealReady === '1') return;
+    node.dataset.revealReady = '1';
+    revealObserver.observe(node);
+  });
+}
+
+function scheduleRevealScan() {
+  if (scanFrame) return;
+  scanFrame = requestAnimationFrame(() => {
+    scanFrame = null;
+    scanReveal();
+  });
+}
+
+function setupReveal() {
+  if (!document.body || !document.body.classList.contains('admin-body')) return;
+
+  if ('IntersectionObserver' in window) {
+    revealObserver = new IntersectionObserver(entries => {
+      entries.forEach(entry => {
+        if (!entry.isIntersecting) return;
+        entry.target.classList.add('is-in');
+        revealObserver.unobserve(entry.target);
+      });
+    }, { rootMargin: '0px 0px -6% 0px', threshold: 0.06 });
+  }
+
+  scanReveal();
+
+  if ('MutationObserver' in window) {
+    const domObserver = new MutationObserver(mutations => {
+      for (const mutation of mutations) {
+        if (mutation.addedNodes && mutation.addedNodes.length) {
+          scheduleRevealScan();
+          break;
+        }
+      }
+    });
+    domObserver.observe(document.body, { childList: true, subtree: true });
+  }
+
+  document.addEventListener('alubstech:reveal', scheduleRevealScan);
+  window.addEventListener('load', scheduleRevealScan, { once: true });
+}
+
+setupReveal();

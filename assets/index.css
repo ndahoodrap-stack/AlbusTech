@@ -268,6 +268,33 @@ html[data-motion="full"] .loader__field span:nth-child(2n) { animation-delay: -.
 .header-login .icon { left: .6rem; width: 16px; height: 16px; }
 .header-login span { margin-inline-start: 1rem; }
 
+.header-user { display: inline-flex; align-items: center; gap: .4rem; }
+.header-user__link {
+  gap: .45rem;
+  padding-inline: .8rem;
+  border-color: var(--line-strong);
+  color: var(--ink);
+}
+.header-user__link .icon { width: 16px; height: 16px; color: var(--cyan-soft); flex: none; }
+.header-user__link span {
+  max-width: 20ch;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.header-user__link:hover { border-color: var(--cyan); color: var(--cyan-soft); background: var(--gold-soft); }
+.header-user__logout {
+  width: 40px;
+  height: 40px;
+  border-color: var(--line);
+  color: var(--ink-3);
+}
+.header-user__logout:hover {
+  border-color: var(--magenta);
+  color: var(--magenta);
+  background: rgba(244, 114, 182, .08);
+}
+
 /* ------------------------------------------------------------------ */
 /* Pista horizontal                                                    */
 /* ------------------------------------------------------------------ */
@@ -455,6 +482,7 @@ html[data-theme="light"] .stage--footer { background: #d4eaf0; }
   clip-path: polygon(0 14px, 14px 0, 100% 0, 100% calc(100% - 14px), calc(100% - 14px) 100%, 0 100%);
 }
 .reg { width: 12px; height: 12px; border-color: var(--cyan); }
+.stage .panel > .reg { display: none; }
 .panel:hover .reg,
 .panel:focus-within .reg { border-color: var(--magenta); }
 
@@ -650,9 +678,9 @@ html[data-motion="full"] .glitch { animation: chroma 5s steps(1, end) infinite; 
 .cal-panel,
 .day-panel {
   padding: 1rem;
-  max-height: min(620px, calc(100dvh - 230px));
-  overflow-y: auto;
-  scrollbar-width: thin;
+  max-height: none;
+  overflow: visible;
+  scrollbar-width: none;
 }
 .cal-head { padding-bottom: .7rem; border-bottom: 1px solid var(--line); }
 .cal-title { margin-top: .15rem; font-size: 1.15rem; text-transform: capitalize; }
@@ -687,7 +715,8 @@ html[data-motion="full"] .glitch { animation: chroma 5s steps(1, end) infinite; 
   text-shadow: none;
 }
 .st-short { display: none; }
-.cal-day:hover:not([disabled]) { border-color: var(--cyan); background: var(--gold-soft); translate: 0 -1px; }
+.cal-day:hover:not([disabled]) { border-color: var(--cyan); background: var(--gold-soft); translate: 0 0; }
+html[data-motion="full"] .cal-day:not([disabled]):hover { translate: 0 0 !important; }
 .cal-day[data-status="disponible"] {
   border-color: color-mix(in srgb, var(--ok) 45%, var(--line));
   box-shadow: inset 0 0 16px -10px var(--ok) !important;
@@ -858,10 +887,155 @@ html[data-motion="full"] .glitch { animation: chroma 5s steps(1, end) infinite; 
 /* Diálogo                                                             */
 /* ------------------------------------------------------------------ */
 
-.unified-login { color: var(--ink-2); }
-.unified-login::backdrop { background: rgba(2, 5, 9, .82); backdrop-filter: blur(6px); }
-.unified-login .panel { max-width: 420px; padding: 1.5rem; border-color: var(--cyan); }
-.unified-login h1 { font-size: 1.6rem; text-transform: uppercase; }
+dialog.unified-login {
+  width: calc(100% - 2rem) !important;
+  max-width: 420px !important;
+  margin: auto !important;
+  padding: 0 !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  overflow: visible !important;
+  color: var(--ink-2);
+}
+dialog.unified-login::backdrop {
+  background: rgba(2, 5, 9, .82) !important;
+  backdrop-filter: blur(6px) !important;
+}
+dialog.unified-login::before,
+dialog.unified-login::after { display: none !important; content: none !important; }
+dialog.unified-login:focus { outline: none !important; box-shadow: none !important; }
+
+dialog.unified-login > form.panel {
+  display: block;
+  width: 100%;
+  max-width: none;
+  margin: 0;
+  padding: clamp(1.5rem, 5vw, 2rem) !important;
+  border: 1px solid var(--line-strong) !important;
+  border-top-color: var(--cyan) !important;
+  border-radius: 0 !important;
+  background: linear-gradient(165deg, var(--surface-2) 0%, var(--surface) 58%, color-mix(in srgb, var(--surface) 90%, var(--ink) 10%) 100%) !important;
+  box-shadow:
+    0 28px 80px -30px rgba(0, 0, 0, .95),
+    0 0 44px -20px var(--cyan),
+    inset 0 1px 0 rgba(103, 232, 249, .12) !important;
+  clip-path: polygon(0 14px, 14px 0, 100% 0, 100% calc(100% - 14px), calc(100% - 14px) 100%, 0 100%);
+  overflow: hidden;
+}
+dialog.unified-login > form.panel > .reg { display: none; }
+dialog.unified-login .eyebrow {
+  margin-bottom: .35rem;
+  font-size: .625rem;
+  letter-spacing: .18em;
+  text-transform: uppercase;
+  color: var(--cyan-soft);
+}
+dialog.unified-login h1 {
+  margin: .2rem 0 .35rem;
+  font-size: 1.5rem;
+  letter-spacing: -.02em;
+  text-transform: uppercase;
+}
+dialog.unified-login .admin-login__intro {
+  margin: 0 0 1.25rem;
+  color: var(--ink-3);
+  font-size: .8125rem;
+  line-height: 1.5;
+}
+dialog.unified-login .field { margin-bottom: .85rem; }
+dialog.unified-login .field label {
+  display: block;
+  margin-bottom: .35rem;
+  color: var(--ink-3);
+  font-family: var(--font-mono);
+  font-size: .625rem;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+}
+dialog.unified-login .field input {
+  width: 100%;
+  min-height: 46px;
+  padding: .7rem .8rem;
+  border: 1px solid var(--line-strong);
+  border-radius: 0;
+  background: color-mix(in srgb, var(--bg) 72%, var(--surface));
+  color: var(--ink);
+  font-family: var(--font-mono);
+  font-size: .8125rem;
+  transition: border-color .15s ease, box-shadow .15s ease, background-color .15s ease;
+}
+dialog.unified-login .field .password-field input {
+  padding-right: 6.4rem;
+  border-color: var(--line-strong);
+  background: color-mix(in srgb, var(--bg) 72%, var(--surface));
+  color: var(--ink);
+}
+dialog.unified-login .field input:focus,
+dialog.unified-login .field .password-field input:focus {
+  border-color: var(--cyan);
+  background: color-mix(in srgb, var(--bg) 55%, var(--surface));
+  box-shadow: 0 0 0 3px rgba(34, 211, 238, .16);
+  outline: none;
+}
+dialog.unified-login .password-field { position: relative; display: block; }
+dialog.unified-login .password-field .password-field__toggle {
+  position: absolute !important;
+  top: 50% !important;
+  right: .35rem !important;
+  translate: 0 -50% !important;
+  width: auto !important;
+  min-width: 4.6rem !important;
+  min-height: 36px !important;
+  margin: 0 !important;
+  padding: .25rem .55rem !important;
+  border: 1px solid var(--line-strong) !important;
+  border-radius: 0 !important;
+  background: var(--surface-2) !important;
+  color: var(--ink-2) !important;
+  font-family: var(--font-mono) !important;
+  font-size: .625rem !important;
+  letter-spacing: .08em !important;
+  text-transform: uppercase !important;
+  clip-path: none !important;
+  z-index: 10 !important;
+}
+dialog.unified-login .password-field .password-field__toggle:hover {
+  border-color: var(--cyan) !important;
+  color: var(--cyan-soft) !important;
+}
+dialog.unified-login .password-field .password-field__toggle[aria-pressed="true"] {
+  border-color: var(--cyan) !important;
+  color: var(--cyan-soft) !important;
+  background: var(--gold-soft) !important;
+}
+dialog.unified-login .btn--primary {
+  width: 100%;
+  min-height: 48px;
+  margin-top: .4rem;
+  background: var(--cyan) !important;
+  border-color: var(--cyan) !important;
+  color: var(--on-accent) !important;
+  box-shadow: 0 0 24px -8px rgba(34, 211, 238, .7) !important;
+}
+dialog.unified-login .btn--primary:hover {
+  background: var(--cyan-soft) !important;
+  border-color: var(--cyan-soft) !important;
+  color: var(--on-accent) !important;
+  box-shadow: 0 0 30px -6px rgba(34, 211, 238, .85) !important;
+}
+dialog.unified-login .btn--primary[disabled] { opacity: .6; }
+dialog.unified-login .form-error {
+  margin: 0 0 .8rem;
+  padding: .6rem .75rem;
+  border: 1px solid var(--red);
+  background: rgba(251, 113, 133, .1);
+  color: var(--ink);
+  font-family: var(--font-mono);
+  font-size: .75rem;
+}
+html[data-motion="reduced"] dialog.unified-login[open] { animation: none !important; }
 .admin-login__intro { color: var(--ink-3); }
 
 /* ------------------------------------------------------------------ */
@@ -933,6 +1107,9 @@ html[data-motion="full"] :is(.panel, .today-card, .cal-day, .slot, .service-row)
 }
 
 @media (max-width: 600px) {
+  .header-user__link { padding-inline: .6rem; gap: .35rem; }
+  .header-user__link span { max-width: 11ch; }
+  .header-user__logout { width: 36px; height: 36px; }
   .service-list { grid-template-columns: 1fr; }
   .service-row { min-height: 150px; }
   .st-long { display: none; }

@@ -2320,7 +2320,6 @@ html[data-motion="full"] .admin-dialog .btn:active::before {
   0%, 100% { opacity: .5; }
   50% { opacity: .9; }
 }
-}
 
 /* Animación de entrada */
 html[data-motion="full"] .admin-dialog[open],

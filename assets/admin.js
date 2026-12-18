@@ -1,7 +1,7 @@
 import { SUPABASE_URL, SUPABASE_KEY } from './config.js';
 import {
   todayISO, fmtDayLong, timeLabel,
-  capitalize, el
+  capitalize, el, parseISO, durationLabel
 } from './lib.js';
 
 const SESSION_KEY = 'alubstech-admin-session';
@@ -51,7 +51,8 @@ function storeSession(data, email) {
     access_token: data.access_token,
     refresh_token: data.refresh_token || (session && session.refresh_token) || '',
     expires_at: Date.now() + expiresIn * 1000,
-    email: email || (data.user && data.user.email) || (session && session.email) || ''
+    email: email || (data.user && data.user.email) || (session && session.email) || '',
+    ts: Date.now()
   };
   try { localStorage.setItem(SESSION_KEY, JSON.stringify(session)); } catch (error) { /* sin almacenamiento */ }
 }
@@ -101,6 +102,14 @@ async function refreshSession() {
 }
 
 async function ensureSession() {
+  // El módulo de fidelización comparte la misma sesión y puede refrescar el
+  // token en localStorage: si hay una versión más nueva, la adoptamos.
+  const stored = readSession();
+  if (stored && (!session || stored.access_token !== session.access_token)) {
+    const storedTime = Number(stored.ts) || Number(stored.expires_at) || 0;
+    const currentTime = session ? (Number(session.ts) || Number(session.expires_at) || 0) : 0;
+    if (!session || storedTime >= currentTime) session = stored;
+  }
   if (!session) throw new AuthError('Necesitás iniciar sesión.');
   if (!session.expires_at || session.expires_at - Date.now() < 60000) {
     await refreshSession();
@@ -190,15 +199,16 @@ function cacheDom() {
     'admin-boot', 'login-view', 'panel-view', 'login-form', 'login-email', 'login-password',
     'login-error', 'toggle-pass', 'logout-btn', 'theme-toggle', 'refresh-btn', 'updated-note',
     'session-note', 'panel-title', 'stat-pending', 'stat-pending-note', 'stat-today', 'stat-today-note',
-    'stat-next', 'stat-next-note', 'stat-upcoming', 'stat-upcoming-note',
-    'tab-bookings', 'tab-agenda', 'tab-services', 'tab-hours', 'tab-count',
-    'panel-bookings', 'panel-agenda', 'panel-services', 'panel-hours',
+    'stat-next', 'stat-next-note', 'stat-upcoming', 'stat-upcoming-note', 'live-clock',
+    'tab-bookings', 'tab-agenda', 'tab-services', 'tab-hours', 'tab-loyalty', 'tab-count',
+    'panel-bookings', 'panel-agenda', 'panel-services', 'panel-hours', 'panel-loyalty',
     'filter-status', 'filter-range', 'filter-search', 'bookings-count', 'bookings-list',
     'bookings-empty', 'bookings-empty-title', 'bookings-empty-text', 'bookings-error', 'bookings-retry',
     'closures-list', 'closures-empty', 'closure-form', 'closure-day', 'closure-reason', 'closure-error',
     'blocks-list', 'blocks-empty', 'block-form', 'block-day', 'block-start', 'block-end', 'block-reason', 'block-error',
     'services-list', 'services-error', 'services-retry',
-    'hours-form', 'hours-editor-body', 'hours-error',
+    'hours-form', 'hours-editor-body', 'hours-error', 'hours-summary', 'hours-copy-source',
+    'hours-copy-all', 'hours-dirty', 'hours-save',
     'confirm-dialog', 'confirm-title', 'confirm-text', 'confirm-accept', 'toast'
   ];
   ids.forEach(id => {
@@ -236,6 +246,10 @@ function wireInterface() {
   if (dom.logoutBtn) dom.logoutBtn.addEventListener('click', onLogout);
   if (dom.refreshBtn) dom.refreshBtn.addEventListener('click', () => loadAll(true));
 
+  document.querySelectorAll('.stat--action[data-quick]').forEach(button => {
+    button.addEventListener('click', () => applyQuickFilter(button.dataset.quick));
+  });
+
   if (dom.filterStatus) dom.filterStatus.addEventListener('change', renderBookings);
   if (dom.filterRange) dom.filterRange.addEventListener('change', renderBookings);
   if (dom.filterSearch) {
@@ -262,8 +276,19 @@ function wireInterface() {
   if (dom.blockForm) dom.blockForm.addEventListener('submit', onAddBlock);
   if (dom.closuresList) dom.closuresList.addEventListener('click', onListDelete);
   if (dom.blocksList) dom.blocksList.addEventListener('click', onListDelete);
-  if (dom.servicesList) dom.servicesList.addEventListener('submit', onSaveService);
-  if (dom.hoursForm) dom.hoursForm.addEventListener('submit', onSaveHours);
+  if (dom.servicesList) {
+    dom.servicesList.addEventListener('submit', onSaveService);
+    dom.servicesList.addEventListener('input', onServiceInput);
+  }
+  if (dom.hoursForm) {
+    dom.hoursForm.addEventListener('submit', onSaveHours);
+    dom.hoursForm.addEventListener('input', onHoursInput);
+    dom.hoursForm.addEventListener('change', onHoursInput);
+  }
+  if (dom.hoursCopyAll) dom.hoursCopyAll.addEventListener('click', onCopyHoursToAll);
+
+  updateLiveClock();
+  window.setInterval(updateLiveClock, 30000);
 
   const tabs = Array.from(document.querySelectorAll('[role="tab"]'));
   tabs.forEach(tab => {
@@ -293,7 +318,14 @@ function syncTheme() {
   dom.themeToggle.setAttribute('aria-pressed', String(dark));
   dom.themeToggle.setAttribute('aria-label', dark ? 'Activar modo día' : 'Activar modo noche');
   const meta = document.querySelector('meta[name="theme-color"]');
-  if (meta) meta.setAttribute('content', dark ? '#12100D' : '#F2ECE1');
+  if (meta) meta.setAttribute('content', dark ? '#05070B' : '#E7F6FA');
+}
+
+function updateLiveClock() {
+  if (!dom.liveClock) return;
+  const now = new Date();
+  const time = now.toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit' });
+  dom.liveClock.textContent = `En vivo · ${time}`;
 }
 
 function showLogin(message) {
@@ -317,6 +349,7 @@ function showPanel() {
       : 'Sesión iniciada.';
   }
   document.title = 'Agenda del taller | AlbusTech';
+  document.dispatchEvent(new CustomEvent('alubstech:panel-ready'));
 }
 
 async function onLogin(event) {
@@ -396,6 +429,11 @@ function resetPanel() {
   if (dom.closuresList) dom.closuresList.innerHTML = '';
   if (dom.blocksList) dom.blocksList.innerHTML = '';
   if (dom.hoursEditorBody) dom.hoursEditorBody.innerHTML = '';
+  if (dom.hoursSummary) dom.hoursSummary.textContent = 'Cargando horarios.';
+  if (dom.hoursDirty) {
+    dom.hoursDirty.textContent = 'Sin cambios pendientes';
+    dom.hoursDirty.classList.remove('is-dirty');
+  }
 }
 
 /* ------------------------------------------------------------------ */
@@ -407,6 +445,7 @@ async function loadAll(announce = false) {
   state.loading = true;
   hide(dom.bookingsError);
   hide(dom.servicesError);
+  hide(dom.hoursError);
   if (dom.refreshBtn) {
     dom.refreshBtn.disabled = true;
     dom.refreshBtn.textContent = 'Actualizando';
@@ -436,6 +475,7 @@ async function loadAll(announce = false) {
       if (isAuthError(result.reason)) authFailure = result.reason;
       if (key === 'bookings') show(dom.bookingsError);
       if (key === 'services') show(dom.servicesError);
+      if (key === 'hours') showError(dom.hoursError, 'No pudimos cargar los horarios guardados. Recargá antes de editar.');
     }
   });
 
@@ -527,6 +567,22 @@ function renderStats() {
   if (dom.tabCount) dom.tabCount.textContent = String(pending.length);
 }
 
+function applyQuickFilter(kind) {
+  const tab = document.getElementById('tab-bookings');
+  if (tab) activateTab(tab);
+  if (dom.filterSearch) dom.filterSearch.value = '';
+  if (dom.filterStatus) dom.filterStatus.value = kind === 'pending' ? 'pendiente' : 'todas';
+  if (dom.filterRange) {
+    dom.filterRange.value = kind === 'today' ? 'hoy' : (kind === 'pending' ? 'todos' : 'proximos');
+  }
+  renderBookings();
+  const panel = dom.panelBookings;
+  if (panel && typeof panel.scrollIntoView === 'function') {
+    const behavior = document.documentElement.dataset.motion === 'full' ? 'smooth' : 'auto';
+    panel.scrollIntoView({ behavior, block: 'start' });
+  }
+}
+
 function renderBookings() {
   if (!dom.bookingsList) return;
   const status = dom.filterStatus ? dom.filterStatus.value : 'todas';
@@ -556,7 +612,7 @@ function renderBookings() {
 
   dom.bookingsList.innerHTML = '';
   const fragment = document.createDocumentFragment();
-  rows.forEach(booking => fragment.appendChild(renderBookingCard(booking)));
+  rows.forEach((booking, index) => fragment.appendChild(renderBookingCard(booking, index)));
   dom.bookingsList.appendChild(fragment);
 
   if (dom.bookingsCount) {
@@ -585,32 +641,68 @@ function renderBookings() {
   renderStats();
 }
 
-function renderBookingCard(booking) {
+function initials(name) {
+  const parts = String(name || '').trim().split(/\s+/).filter(Boolean);
+  if (!parts.length) return '--';
+  const first = parts[0].charAt(0);
+  const last = parts.length > 1 ? parts[parts.length - 1].charAt(0) : '';
+  return `${first}${last}`.toUpperCase();
+}
+
+function bookingDateParts(iso) {
+  const date = parseISO(iso);
+  return {
+    day: String(date.getUTCDate()),
+    month: new Intl.DateTimeFormat('es-AR', { month: 'short', timeZone: 'UTC' }).format(date).replace('.', ''),
+    dow: new Intl.DateTimeFormat('es-AR', { weekday: 'short', timeZone: 'UTC' }).format(date).replace('.', '')
+  };
+}
+
+function renderBookingCard(booking, index = 0) {
   const service = bookingService(booking);
+  const date = bookingDateParts(booking.day);
   const card = el('article', {
-    class: `booking-card booking-card--${booking.status}`,
+    class: `booking-card booking-card--${booking.status} reveal`,
+    tabindex: '-1',
+    style: `--reveal-delay:${Math.min(index, 6) * 30}ms`,
     dataset: { booking: booking.id }
   });
 
-  const head = el('div', { class: 'booking-card__head' }, [
-    el('div', {}, [
-      el('p', { class: 'booking-card__code', text: booking.code }),
-      el('p', { class: 'booking-card__when', text: `${capitalize(fmtDayLong(booking.day))} · ${timeLabel(booking.start_time)} a ${timeLabel(booking.end_time)}` })
+  card.appendChild(el('div', { class: 'booking-card__side' }, [
+    el('p', { class: 'booking-card__daynum', text: date.day }),
+    el('p', { class: 'booking-card__month', text: date.month }),
+    el('p', { class: 'booking-card__dow', text: date.dow }),
+    el('p', { class: 'booking-card__side-time', text: `${timeLabel(booking.start_time)} a ${timeLabel(booking.end_time)}` })
+  ]));
+
+  const content = el('div', { class: 'booking-card__content' });
+  content.appendChild(el('div', { class: 'booking-card__head' }, [
+    el('div', { class: 'booking-card__who' }, [
+      el('span', { class: 'avatar', 'aria-hidden': 'true', text: initials(booking.customer_name) }),
+      el('div', {}, [
+        el('p', { class: 'booking-card__name', text: booking.customer_name }),
+        el('p', { class: 'booking-card__code', text: booking.code })
+      ])
     ]),
     el('span', { class: 'stamp', dataset: { status: booking.status }, text: statusText(booking.status) })
-  ]);
-  card.appendChild(head);
+  ]));
+  content.appendChild(el('p', {
+    class: 'booking-card__when',
+    text: `${capitalize(fmtDayLong(booking.day))} · ${timeLabel(booking.start_time)} a ${timeLabel(booking.end_time)}`
+  }));
 
-  const facts = el('dl', { class: 'booking-card__grid' }, [
+  const serviceText = service
+    ? (service.duration_min ? `${service.name} · ${durationLabel(service.duration_min)}` : service.name)
+    : 'Servicio no disponible';
+  content.appendChild(el('dl', { class: 'booking-card__grid' }, [
     metaPair('Cliente', booking.customer_name),
     metaPair('Teléfono', booking.phone, booking.phone ? `tel:${booking.phone.replace(/\s/g, '')}` : null),
     metaPair('Email', booking.email || 'Sin email', booking.email ? `mailto:${booking.email}` : null),
-    metaPair('Servicio', service ? service.name : 'Servicio no disponible')
-  ]);
-  card.appendChild(facts);
+    metaPair('Servicio', serviceText)
+  ]));
 
   if (booking.notes) {
-    card.appendChild(el('p', { class: 'booking-card__notes' }, [
+    content.appendChild(el('p', { class: 'booking-card__notes' }, [
       el('span', { class: 'mono-label', text: 'Nota del cliente' }),
       el('span', { text: booking.notes })
     ]));
@@ -636,7 +728,8 @@ function renderBookingCard(booking) {
   } else {
     addAction('Reabrir', 'pendiente');
   }
-  card.appendChild(actions);
+  content.appendChild(actions);
+  card.appendChild(content);
   return card;
 }
 
@@ -709,7 +802,7 @@ function renderClosures() {
   dom.closuresList.innerHTML = '';
   const rows = state.closures.slice().sort((a, b) => a.day.localeCompare(b.day));
   rows.forEach(closure => {
-    dom.closuresList.appendChild(el('li', { class: 'mini-item' }, [
+    dom.closuresList.appendChild(el('li', { class: 'mini-item reveal' }, [
       el('div', {}, [
         el('strong', { text: capitalize(fmtDayLong(closure.day)) }),
         el('span', { class: 'mini-item__meta', text: closure.reason || 'Cerrado' })
@@ -729,7 +822,7 @@ function renderBlocks() {
   dom.blocksList.innerHTML = '';
   const rows = state.blocks.slice().sort((a, b) => `${a.day}${a.start_time}`.localeCompare(`${b.day}${b.start_time}`));
   rows.forEach(block => {
-    dom.blocksList.appendChild(el('li', { class: 'mini-item' }, [
+    dom.blocksList.appendChild(el('li', { class: 'mini-item reveal' }, [
       el('div', {}, [
         el('strong', { text: `${capitalize(fmtDayLong(block.day))}, ${timeLabel(block.start_time)} a ${timeLabel(block.end_time)}` }),
         el('span', { class: 'mini-item__meta', text: block.reason || 'No disponible' })
@@ -891,69 +984,120 @@ function renderServices() {
     return;
   }
 
-  state.services.forEach(service => {
+  state.services.forEach((service, index) => {
     const form = el('form', {
-      class: 'service-editor',
+      class: 'service-editor reveal',
+      style: `--reveal-delay:${Math.min(index, 6) * 35}ms`,
       dataset: { id: service.id },
       novalidate: true
     });
 
-    form.appendChild(el('div', { class: 'service-editor__body' }, [
-      el('label', { for: `svc-name-${service.id}`, text: 'Nombre' }),
-      el('input', {
-        id: `svc-name-${service.id}`,
-        name: 'name',
-        type: 'text',
-        value: service.name,
-        maxlength: '80',
-        required: true
-      }),
-      el('p', { class: 'service-editor__slug', text: `slug: ${service.slug}` })
-    ]));
-
-    form.appendChild(el('div', { class: 'service-editor__field' }, [
-      el('label', { for: `svc-duration-${service.id}`, text: 'Duración (min)' }),
-      el('input', {
-        id: `svc-duration-${service.id}`,
-        name: 'duration',
-        type: 'number',
-        min: '15',
-        max: '480',
-        step: '15',
-        value: String(service.duration_min),
-        required: true
-      })
-    ]));
-
-    form.appendChild(el('div', { class: 'service-editor__field' }, [
-      el('label', { for: `svc-price-${service.id}`, text: 'Precio' }),
-      el('input', {
-        id: `svc-price-${service.id}`,
-        name: 'price',
-        type: 'text',
-        value: service.price_note || 'Consultar',
-        maxlength: '40'
-      })
-    ]));
-
-    const activeLabel = el('label', { class: 'check', for: `svc-active-${service.id}` }, [
+    const activeLabel = el('label', { class: 'switch switch--sm', for: `svc-active-${service.id}` }, [
       el('input', {
         id: `svc-active-${service.id}`,
         name: 'active',
         type: 'checkbox',
+        role: 'switch',
         checked: Boolean(service.active)
       }),
-      el('span', { text: 'Activo' })
+      el('span', { class: 'switch__track', 'aria-hidden': 'true' }, [
+        el('span', { class: 'switch__thumb' })
+      ]),
+      el('span', { class: 'switch__label', text: 'Activo' })
     ]);
-    form.appendChild(activeLabel);
 
-    form.appendChild(el('button', {
-      class: 'btn btn--small btn--primary',
-      type: 'submit'
-    }, 'Guardar'));
+    form.appendChild(el('div', { class: 'service-editor__head' }, [
+      el('div', { class: 'service-editor__title' }, [
+        el('span', { class: 'service-editor__num', text: String(index + 1).padStart(2, '0') }),
+        el('div', { class: 'service-editor__body' }, [
+          el('label', { for: `svc-name-${service.id}`, text: 'Nombre' }),
+          el('input', {
+            id: `svc-name-${service.id}`,
+            name: 'name',
+            type: 'text',
+            value: service.name,
+            maxlength: '80',
+            required: true
+          }),
+          el('p', { class: 'service-editor__slug', text: `slug: ${service.slug}` })
+        ])
+      ]),
+      activeLabel
+    ]));
+
+    const durationValue = String(service.duration_min);
+    form.appendChild(el('div', { class: 'service-editor__grid' }, [
+      el('div', { class: 'service-editor__field' }, [
+        el('label', { for: `svc-duration-${service.id}` }, [
+          document.createTextNode('Duración'),
+          el('output', { for: `svc-duration-${service.id}`, text: `${service.duration_min} min` })
+        ]),
+        el('div', { class: 'duration-control' }, [
+          el('input', {
+            class: 'duration-range',
+            type: 'range',
+            min: '15',
+            max: '240',
+            step: '15',
+            value: durationValue,
+            'aria-label': `Ajustar duración de ${service.name}`
+          }),
+          el('input', {
+            id: `svc-duration-${service.id}`,
+            name: 'duration',
+            type: 'number',
+            min: '15',
+            max: '480',
+            step: '15',
+            value: durationValue,
+            required: true
+          })
+        ])
+      ]),
+      el('div', { class: 'service-editor__field' }, [
+        el('label', { for: `svc-price-${service.id}`, text: 'Precio' }),
+        el('input', {
+          id: `svc-price-${service.id}`,
+          name: 'price',
+          type: 'text',
+          value: service.price_note || 'Consultar',
+          maxlength: '40'
+        })
+      ]),
+      el('button', {
+        class: 'btn btn--small btn--primary service-editor__save',
+        type: 'submit'
+      }, 'Guardar')
+    ]));
 
     dom.servicesList.appendChild(form);
   });
+}
+
+function onServiceInput(event) {
+  const target = event.target;
+  if (!(target instanceof Element)) return;
+  const form = target.closest('.service-editor');
+  if (!form) return;
+  if (!target.matches('.duration-range') && target.name !== 'duration') return;
+
+  const range = form.querySelector('.duration-range');
+  const number = form.querySelector('[name="duration"]');
+  const output = form.querySelector('.service-editor__field output');
+  if (!range || !number) return;
+
+  const value = Number(target.value);
+  if (!Number.isFinite(value) || target.value === '') {
+      if (output) output.textContent = 'Sin duración';
+    return;
+  }
+
+  if (target === number) {
+    range.value = String(Math.min(240, Math.max(15, value)));
+  } else {
+    number.value = String(value);
+  }
+  if (output) output.textContent = `${value} min`;
 }
 
 async function onSaveService(event) {
@@ -1009,123 +1153,471 @@ async function onSaveService(event) {
 /* Horarios                                                            */
 /* ------------------------------------------------------------------ */
 
+const DAY_ABBR = ['DOM', 'LUN', 'MAR', 'MIÉ', 'JUE', 'VIE', 'SÁB'];
+const HOURS_FALLBACK = { open_time: '09:00', close_time: '18:00', break_start: '13:00', break_end: '14:00' };
+
+function timeToMinutes(value) {
+  const match = /^(\d{2}):(\d{2})/.exec(String(value || ''));
+  if (!match) return null;
+  const hours = Number(match[1]);
+  const minutes = Number(match[2]);
+  if (hours > 23 || minutes > 59) return null;
+  return hours * 60 + minutes;
+}
+
+function formatHoursLabel(totalMinutes) {
+  const minutes = Math.max(0, Math.round(totalMinutes));
+  const hours = Math.floor(minutes / 60);
+  const rest = minutes % 60;
+  if (!hours) return `${rest} min`;
+  return rest ? `${hours} h ${rest} min` : `${hours} h`;
+}
+
+function hoursRowFor(weekday) {
+  const stored = state.hours.find(item => Number(item.weekday) === weekday);
+  if (!stored) {
+    return {
+      weekday,
+      is_open: false,
+      open_time: HOURS_FALLBACK.open_time,
+      close_time: HOURS_FALLBACK.close_time,
+      break_start: null,
+      break_end: null
+    };
+  }
+  return {
+    weekday,
+    is_open: Boolean(stored.is_open),
+    open_time: stored.open_time ? timeLabel(stored.open_time) : HOURS_FALLBACK.open_time,
+    close_time: stored.close_time ? timeLabel(stored.close_time) : HOURS_FALLBACK.close_time,
+    break_start: stored.break_start ? timeLabel(stored.break_start) : null,
+    break_end: stored.break_end ? timeLabel(stored.break_end) : null
+  };
+}
+
+function buildDayCard(row, index) {
+  const weekday = row.weekday;
+  const dayName = WEEKDAYS[weekday];
+  const hasBreak = Boolean(row.break_start && row.break_end);
+
+  const openSwitch = el('label', { class: 'switch', for: `hours-open-${weekday}` }, [
+    el('input', {
+      id: `hours-open-${weekday}`,
+      name: 'is_open',
+      type: 'checkbox',
+      role: 'switch',
+      checked: Boolean(row.is_open)
+    }),
+    el('span', { class: 'switch__track', 'aria-hidden': 'true' }, [
+      el('span', { class: 'switch__thumb' })
+    ]),
+    el('span', { class: 'day-card__day' }, [
+      el('span', { class: 'day-card__abbr', text: DAY_ABBR[weekday] }),
+      el('span', { class: 'day-card__name', text: dayName })
+    ])
+  ]);
+
+  const timeField = (name, label, value, aria) => el('label', { class: 'time-field' }, [
+    el('span', { text: label }),
+    el('input', {
+      type: 'time',
+      name,
+      step: '900',
+      value: value || '',
+      'aria-label': aria
+    })
+  ]);
+
+  const breakToggle = el('label', { class: 'switch switch--sm break-toggle', for: `hours-break-${weekday}` }, [
+    el('input', {
+      id: `hours-break-${weekday}`,
+      name: 'has_break',
+      type: 'checkbox',
+      role: 'switch',
+      checked: hasBreak
+    }),
+    el('span', { class: 'switch__track', 'aria-hidden': 'true' }, [
+      el('span', { class: 'switch__thumb' })
+    ]),
+    el('span', { class: 'switch__label', text: 'Pausa' })
+  ]);
+
+  const body = el('div', { class: 'day-card__body' }, [
+    el('div', { class: 'day-card__row' }, [
+      el('div', {
+        class: 'time-pair',
+        role: 'group',
+        'aria-label': `Horario de atención del ${dayName.toLowerCase()}`
+      }, [
+        timeField('open_time', 'Abre', row.open_time, `Apertura del ${dayName.toLowerCase()}`),
+        el('span', { class: 'time-arrow', 'aria-hidden': 'true', text: '→' }),
+        timeField('close_time', 'Cierra', row.close_time, `Cierre del ${dayName.toLowerCase()}`)
+      ]),
+      breakToggle,
+      el('div', {
+        class: 'break-pair',
+        role: 'group',
+        'aria-label': `Pausa del ${dayName.toLowerCase()}`
+      }, [
+        timeField('break_start', 'Desde', row.break_start, `Inicio de pausa del ${dayName.toLowerCase()}`),
+        el('span', { class: 'time-arrow', 'aria-hidden': 'true', text: '→' }),
+        timeField('break_end', 'Hasta', row.break_end, `Fin de pausa del ${dayName.toLowerCase()}`)
+      ])
+    ]),
+    el('div', { class: 'day-card__timeline', 'aria-hidden': 'true' }, [
+      el('span', { class: 'timeline-track' }, [
+        el('span', { class: 'timeline-open' }),
+        el('span', { class: 'timeline-break' })
+      ]),
+      el('span', { class: 'timeline-meta', text: row.is_open ? '' : 'Sin atención' })
+    ])
+  ]);
+
+  return el('article', {
+    class: `day-card reveal${row.is_open ? ' is-open' : ' is-closed'}${hasBreak ? ' has-break' : ''}`,
+    style: `--reveal-delay:${index * 35}ms`,
+    dataset: { weekday: String(weekday) },
+    'aria-label': dayName
+  }, [
+    el('div', { class: 'day-card__head' }, [
+      openSwitch,
+      el('span', {
+        class: 'day-card__state',
+        dataset: { state: row.is_open ? 'open' : 'closed' },
+        text: row.is_open ? 'Abierto' : 'Cerrado'
+      })
+    ]),
+    body
+  ]);
+}
+
 function renderHours() {
   if (!dom.hoursEditorBody) return;
   dom.hoursEditorBody.innerHTML = '';
-  const byDay = new Map(state.hours.map(row => [Number(row.weekday), row]));
-
-  DISPLAY_ORDER.forEach(weekday => {
-    const row = byDay.get(weekday) || { weekday, is_open: false, open_time: '09:00', close_time: '18:00', break_start: null, break_end: null };
-    const tr = el('tr', { dataset: { weekday: String(weekday) } });
-    tr.appendChild(el('th', { scope: 'row' }, [
-      el('label', { class: 'check', for: `hours-open-${weekday}` }, [
-        el('input', {
-          id: `hours-open-${weekday}`,
-          name: 'is_open',
-          type: 'checkbox',
-          checked: Boolean(row.is_open)
-        }),
-        el('span', { text: WEEKDAYS[weekday] })
-      ])
-    ]));
-
-    const timeCell = (name, value, label) => el('td', { dataset: { label } }, [
-      el('label', { class: 'visually-hidden', for: `hours-${name}-${weekday}`, text: `${label} del ${WEEKDAYS[weekday].toLowerCase()}` }),
-      el('input', {
-        id: `hours-${name}-${weekday}`,
-        name,
-        type: 'time',
-        step: '900',
-        value: value ? timeLabel(value) : ''
-      })
-    ]);
-
-    tr.appendChild(timeCell('open_time', row.open_time, 'Hora de apertura'));
-    tr.appendChild(timeCell('close_time', row.close_time, 'Hora de cierre'));
-    tr.appendChild(timeCell('break_start', row.break_start, 'Inicio de pausa'));
-    tr.appendChild(timeCell('break_end', row.break_end, 'Fin de pausa'));
-    dom.hoursEditorBody.appendChild(tr);
+  const fragment = document.createDocumentFragment();
+  DISPLAY_ORDER.forEach((weekday, index) => {
+    fragment.appendChild(buildDayCard(hoursRowFor(weekday), index));
   });
+  dom.hoursEditorBody.appendChild(fragment);
+  syncHoursPreview();
+}
+
+function readHoursForm() {
+  if (!dom.hoursEditorBody) return [];
+  return Array.from(dom.hoursEditorBody.querySelectorAll('.day-card')).map(card => {
+    const weekday = Number(card.dataset.weekday);
+    const field = name => card.querySelector(`[name="${name}"]`);
+    const fallback = hoursRowFor(weekday);
+    const isOpen = Boolean(field('is_open').checked);
+    const hasBreak = isOpen && Boolean(field('has_break').checked);
+    return {
+      weekday,
+      is_open: isOpen,
+      open_time: field('open_time').value || fallback.open_time,
+      close_time: field('close_time').value || fallback.close_time,
+      break_start: hasBreak ? (field('break_start').value || null) : null,
+      break_end: hasBreak ? (field('break_end').value || null) : null
+    };
+  });
+}
+
+function compactHoursRows(rows) {
+  return rows.map(row => ({
+    weekday: Number(row.weekday),
+    is_open: Boolean(row.is_open),
+    open_time: timeLabel(row.open_time) || HOURS_FALLBACK.open_time,
+    close_time: timeLabel(row.close_time) || HOURS_FALLBACK.close_time,
+    break_start: row.is_open && row.break_start ? timeLabel(row.break_start) : null,
+    break_end: row.is_open && row.break_end ? timeLabel(row.break_end) : null
+  })).sort((a, b) => a.weekday - b.weekday);
+}
+
+function syncHoursPreview() {
+  if (!dom.hoursEditorBody) return;
+  const cards = Array.from(dom.hoursEditorBody.querySelectorAll('.day-card'));
+  if (!cards.length) return;
+  const rows = readHoursForm();
+  let openDays = 0;
+  let totalMinutes = 0;
+  let invalidCount = 0;
+
+  rows.forEach(row => {
+    const card = cards.find(item => Number(item.dataset.weekday) === row.weekday);
+    if (!card) return;
+    const field = name => card.querySelector(`[name="${name}"]`);
+    const openInput = field('open_time');
+    const closeInput = field('close_time');
+    const breakToggle = field('has_break');
+    const breakStartInput = field('break_start');
+    const breakEndInput = field('break_end');
+    const stateNode = card.querySelector('.day-card__state');
+    const openBar = card.querySelector('.timeline-open');
+    const breakBar = card.querySelector('.timeline-break');
+    const meta = card.querySelector('.timeline-meta');
+    const hasBreak = row.is_open && breakToggle.checked;
+
+    openInput.disabled = !row.is_open;
+    closeInput.disabled = !row.is_open;
+    breakToggle.disabled = !row.is_open;
+    breakStartInput.disabled = !hasBreak;
+    breakEndInput.disabled = !hasBreak;
+
+    card.classList.toggle('is-open', row.is_open);
+    card.classList.toggle('is-closed', !row.is_open);
+    card.classList.toggle('has-break', hasBreak);
+    if (stateNode) {
+      stateNode.textContent = row.is_open ? 'Abierto' : 'Cerrado';
+      stateNode.dataset.state = row.is_open ? 'open' : 'closed';
+    }
+
+    let invalid = false;
+    let text = 'Sin atención';
+    if (openBar) openBar.style.width = '0%';
+    if (breakBar) breakBar.style.display = 'none';
+
+    if (row.is_open) {
+      const openMin = timeToMinutes(row.open_time);
+      const closeMin = timeToMinutes(row.close_time);
+      if (openMin === null || closeMin === null || closeMin <= openMin) {
+        invalid = true;
+        text = 'Revisá el cierre';
+      } else {
+        let effective = closeMin - openMin;
+        if (openBar) {
+          openBar.style.left = `${(openMin / 1440) * 100}%`;
+          openBar.style.width = `${(effective / 1440) * 100}%`;
+        }
+        text = `${row.open_time} a ${row.close_time}`;
+        if (hasBreak) {
+          const breakStartMin = timeToMinutes(row.break_start);
+          const breakEndMin = timeToMinutes(row.break_end);
+          if (!row.break_start || !row.break_end) {
+            invalid = true;
+            text = 'Completá la pausa';
+          } else if (breakStartMin === null || breakEndMin === null || breakEndMin <= breakStartMin) {
+            invalid = true;
+            text = 'Revisá la pausa';
+          } else if (breakStartMin < openMin || breakEndMin > closeMin) {
+            invalid = true;
+            text = 'La pausa queda fuera del horario';
+          } else {
+            effective -= breakEndMin - breakStartMin;
+            if (breakBar) {
+              breakBar.style.display = 'block';
+              breakBar.style.left = `${(breakStartMin / 1440) * 100}%`;
+              breakBar.style.width = `${((breakEndMin - breakStartMin) / 1440) * 100}%`;
+            }
+            text += ` · pausa ${row.break_start} a ${row.break_end}`;
+          }
+        } else {
+          text += ' · sin pausa';
+        }
+        if (invalid) {
+          if (openBar) openBar.style.width = '0%';
+          if (breakBar) breakBar.style.display = 'none';
+        } else {
+          openDays += 1;
+          totalMinutes += effective;
+        }
+      }
+    }
+
+    if (invalid) invalidCount += 1;
+    card.classList.toggle('is-invalid', invalid);
+    if (meta) meta.textContent = text;
+  });
+
+  if (dom.hoursSummary) {
+    if (!state.hours.length) {
+      dom.hoursSummary.textContent = 'Sin horarios cargados';
+    } else if (invalidCount) {
+      dom.hoursSummary.textContent = `${openDays} ${openDays === 1 ? 'día abierto' : 'días abiertos'} · revisá ${invalidCount === 1 ? 'el día marcado' : 'los días marcados'}`;
+    } else if (!openDays) {
+      dom.hoursSummary.textContent = 'Sin días abiertos esta semana';
+    } else {
+      dom.hoursSummary.textContent = `${openDays} ${openDays === 1 ? 'día abierto' : 'días abiertos'} · ${formatHoursLabel(totalMinutes)} semanales`;
+    }
+  }
+
+  const dirty = JSON.stringify(compactHoursRows(state.hours)) !== JSON.stringify(compactHoursRows(rows));
+  if (dom.hoursDirty) {
+    dom.hoursDirty.textContent = dirty ? 'Cambios sin guardar' : 'Sin cambios pendientes';
+    dom.hoursDirty.classList.toggle('is-dirty', dirty);
+  }
+  if (dom.hoursSave) dom.hoursSave.disabled = !state.hours.length;
+}
+
+function onHoursInput(event) {
+  const target = event.target;
+  if (!(target instanceof Element) || !dom.hoursEditorBody || !dom.hoursEditorBody.contains(target)) return;
+  const card = target.closest('.day-card');
+  if (!card) return;
+  const field = name => card.querySelector(`[name="${name}"]`);
+  if (target.name === 'is_open' && target.checked) {
+    const openInput = field('open_time');
+    const closeInput = field('close_time');
+    if (!openInput.value) openInput.value = HOURS_FALLBACK.open_time;
+    if (!closeInput.value) closeInput.value = HOURS_FALLBACK.close_time;
+  }
+  if (target.name === 'has_break' && target.checked) {
+    const startInput = field('break_start');
+    const endInput = field('break_end');
+    if (!startInput.value) startInput.value = HOURS_FALLBACK.break_start;
+    if (!endInput.value) endInput.value = HOURS_FALLBACK.break_end;
+  }
+  hide(dom.hoursError);
+  syncHoursPreview();
+}
+
+async function onCopyHoursToAll() {
+  if (!dom.hoursEditorBody || !dom.hoursCopySource) return;
+  const sourceWeekday = Number(dom.hoursCopySource.value);
+  const sourceCard = dom.hoursEditorBody.querySelector(`.day-card[data-weekday="${sourceWeekday}"]`);
+  if (!sourceCard) return;
+  const field = name => sourceCard.querySelector(`[name="${name}"]`);
+  const data = {
+    is_open: field('is_open').checked,
+    open_time: field('open_time').value || HOURS_FALLBACK.open_time,
+    close_time: field('close_time').value || HOURS_FALLBACK.close_time,
+    has_break: field('has_break').checked,
+    break_start: field('break_start').value || HOURS_FALLBACK.break_start,
+    break_end: field('break_end').value || HOURS_FALLBACK.break_end
+  };
+  const sourceName = WEEKDAYS[sourceWeekday].toLowerCase();
+  if (!data.is_open) {
+    const ok = await askConfirm(
+      'Copiar día cerrado',
+      `El ${sourceName} está cerrado. ¿Copiar ese estado a todos los días de la semana?`,
+      'Copiar igual'
+    );
+    if (!ok) return;
+  }
+
+  dom.hoursEditorBody.querySelectorAll('.day-card').forEach(card => {
+    const set = (name, value) => { card.querySelector(`[name="${name}"]`).value = value; };
+    card.querySelector('[name="is_open"]').checked = data.is_open;
+    card.querySelector('[name="has_break"]').checked = data.is_open ? data.has_break : false;
+    set('open_time', data.open_time);
+    set('close_time', data.close_time);
+    set('break_start', data.is_open && data.has_break ? data.break_start : '');
+    set('break_end', data.is_open && data.has_break ? data.break_end : '');
+  });
+  hide(dom.hoursError);
+  syncHoursPreview();
+  toast(`Horario del ${sourceName} copiado a todos los días. Guardá para aplicar.`);
+}
+
+function validateHoursRows(rows) {
+  for (const row of rows) {
+    if (!row.is_open) continue;
+    const day = WEEKDAYS[row.weekday].toLowerCase();
+    if (!row.open_time || !row.close_time) {
+      return {
+        message: `Completá la apertura y el cierre del ${day}.`,
+        weekday: row.weekday,
+        field: !row.open_time ? 'open_time' : 'close_time'
+      };
+    }
+    if (row.close_time <= row.open_time) {
+      return {
+        message: `El cierre del ${day} tiene que ser posterior a la apertura.`,
+        weekday: row.weekday,
+        field: 'close_time'
+      };
+    }
+    if (!row.break_start && !row.break_end) continue;
+    if (!row.break_start || !row.break_end) {
+      return {
+        message: `La pausa del ${day} necesita hora de inicio y de fin.`,
+        weekday: row.weekday,
+        field: !row.break_start ? 'break_start' : 'break_end'
+      };
+    }
+    if (row.break_end <= row.break_start) {
+      return {
+        message: `La pausa del ${day} termina antes de empezar.`,
+        weekday: row.weekday,
+        field: 'break_end'
+      };
+    }
+    if (row.break_start < row.open_time || row.break_end > row.close_time) {
+      return {
+        message: `La pausa del ${day} tiene que quedar dentro del horario de atención.`,
+        weekday: row.weekday,
+        field: 'break_start'
+      };
+    }
+  }
+  return null;
 }
 
 async function onSaveHours(event) {
   event.preventDefault();
   hide(dom.hoursError);
-  const rows = Array.from(dom.hoursEditorBody.querySelectorAll('tr')).map(tr => {
-    const weekday = Number(tr.dataset.weekday);
-    const read = name => tr.querySelector(`[name="${name}"]`).value;
-    return {
-      weekday,
-      is_open: tr.querySelector('[name="is_open"]').checked,
-      open_time: read('open_time'),
-      close_time: read('close_time'),
-      break_start: read('break_start'),
-      break_end: read('break_end')
-    };
-  });
-
-  for (const row of rows) {
-    if (!row.is_open) continue;
-    if (!row.open_time || !row.close_time) {
-      showError(dom.hoursError, `Completá la apertura y el cierre del ${WEEKDAYS[row.weekday].toLowerCase()}.`);
-      return;
-    }
-    if (row.close_time <= row.open_time) {
-      showError(dom.hoursError, `El cierre del ${WEEKDAYS[row.weekday].toLowerCase()} tiene que ser posterior a la apertura.`);
-      return;
-    }
-    if ((row.break_start && !row.break_end) || (!row.break_start && row.break_end)) {
-      showError(dom.hoursError, `La pausa del ${WEEKDAYS[row.weekday].toLowerCase()} necesita hora de inicio y de fin.`);
-      return;
-    }
-    if (row.break_start && row.break_end) {
-      if (row.break_end <= row.break_start) {
-        showError(dom.hoursError, `La pausa del ${WEEKDAYS[row.weekday].toLowerCase()} termina antes de empezar.`);
-        return;
-      }
-      if (row.break_start < row.open_time || row.break_end > row.close_time) {
-        showError(dom.hoursError, `La pausa del ${WEEKDAYS[row.weekday].toLowerCase()} tiene que quedar dentro del horario de atención.`);
-        return;
-      }
-    }
+  const rows = readHoursForm();
+  if (!rows.length) return;
+  const problem = validateHoursRows(rows);
+  if (problem) {
+    showError(dom.hoursError, problem.message);
+    const card = dom.hoursEditorBody.querySelector(`.day-card[data-weekday="${problem.weekday}"]`);
+    const input = card && card.querySelector(`[name="${problem.field}"]`);
+    if (input) input.focus();
+    return;
   }
 
-  const submit = dom.hoursForm.querySelector('button[type="submit"]');
+  const payload = rows.map(row => ({
+    weekday: row.weekday,
+    is_open: row.is_open,
+    open_time: row.open_time || HOURS_FALLBACK.open_time,
+    close_time: row.close_time || HOURS_FALLBACK.close_time,
+    break_start: row.is_open ? (row.break_start || null) : null,
+    break_end: row.is_open ? (row.break_end || null) : null
+  }));
+
+  const submit = dom.hoursSave || dom.hoursForm.querySelector('button[type="submit"]');
   submit.disabled = true;
   submit.textContent = 'Guardando';
+  if (dom.hoursCopyAll) dom.hoursCopyAll.disabled = true;
+
   try {
-    await Promise.all(rows.map(row => api(`/business_hours?weekday=eq.${row.weekday}`, {
-      method: 'PATCH',
-      body: {
-        is_open: row.is_open,
-        open_time: row.open_time || '09:00',
-        close_time: row.close_time || '18:00',
-        break_start: row.break_start || null,
-        break_end: row.break_end || null
-      },
-      prefer: 'return=minimal'
-    })));
-    state.hours = rows.map(row => ({
-      weekday: row.weekday,
-      is_open: row.is_open,
-      open_time: row.open_time || '09:00',
-      close_time: row.close_time || '18:00',
-      break_start: row.break_start || null,
-      break_end: row.break_end || null
-    }));
+    const saved = await api('/business_hours?on_conflict=weekday', {
+      method: 'POST',
+      body: payload,
+      prefer: 'resolution=merge-duplicates,return=representation'
+    });
+    const savedDays = Array.isArray(saved) ? new Set(saved.map(row => Number(row.weekday))) : new Set();
+    const allDays = [0, 1, 2, 3, 4, 5, 6].every(day => savedDays.has(day));
+    if (!Array.isArray(saved) || saved.length !== 7 || savedDays.size !== 7 || !allDays) {
+      throw new Error('El servidor no confirmó los 7 días del horario. Recargá y probá de nuevo.');
+    }
+
+    state.hours = saved.map(row => ({
+      weekday: Number(row.weekday),
+      is_open: Boolean(row.is_open),
+      open_time: timeLabel(row.open_time) || HOURS_FALLBACK.open_time,
+      close_time: timeLabel(row.close_time) || HOURS_FALLBACK.close_time,
+      break_start: row.break_start ? timeLabel(row.break_start) : null,
+      break_end: row.break_end ? timeLabel(row.break_end) : null
+    })).sort((a, b) => a.weekday - b.weekday);
+
     renderHours();
     toast('Horario del taller actualizado.');
+    const heading = document.getElementById('hours-title');
+    if (heading) {
+      heading.tabIndex = -1;
+      heading.focus({ preventScroll: true });
+    }
   } catch (error) {
     if (isAuthError(error)) {
       clearSession();
       showLogin(error.message);
       return;
     }
-    showError(dom.hoursError, error.message);
+    showError(dom.hoursError, `No se pudieron guardar los horarios. ${error.message}`);
   } finally {
-    submit.disabled = false;
     submit.textContent = 'Guardar horarios';
-    submit.focus({ preventScroll: true });
+    if (dom.hoursCopyAll) dom.hoursCopyAll.disabled = false;
+    syncHoursPreview();
   }
 }
 
@@ -1144,6 +1636,8 @@ function activateTab(tab, focus = false) {
   });
   state.tab = tab.id.replace('tab-', '');
   if (focus) tab.focus();
+  document.dispatchEvent(new CustomEvent('alubstech:reveal'));
+  document.dispatchEvent(new CustomEvent('alubstech:circuit'));
 }
 
 /* ------------------------------------------------------------------ */
