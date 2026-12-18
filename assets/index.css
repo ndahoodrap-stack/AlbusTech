@@ -92,6 +92,67 @@ html[data-theme="dark"] body::after {
   opacity: .3;
 }
 
+/* Fondo de circuitos: fijo detras del contenido. No ocupa lugar ni
+   interfere con el rail horizontal ni con el scroll de cada panel. */
+.panel-bg {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+.panel-bg svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  opacity: .9;
+}
+.panel-bg__traces path {
+  fill: none;
+  stroke: var(--cyan);
+  stroke-width: 1.15;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+  stroke-dasharray: 1;
+  stroke-dashoffset: 0;
+  opacity: .3;
+}
+.panel-bg__nodes circle {
+  fill: var(--cyan);
+  opacity: .38;
+}
+html[data-theme="dark"] .panel-bg__traces path { opacity: .4; }
+html[data-theme="dark"] .panel-bg__nodes circle { opacity: .48; }
+html[data-theme="light"] .panel-bg__traces path { opacity: .22; }
+html[data-theme="light"] .panel-bg__nodes circle { opacity: .3; }
+
+html[data-motion="full"] .panel-bg__traces path {
+  stroke-dashoffset: 1;
+  animation: circuit-draw 1.15s cubic-bezier(.22, .61, .36, 1) forwards;
+  animation-delay: calc(var(--i, 0) * 55ms);
+}
+html[data-motion="full"] .panel-bg__nodes circle {
+  opacity: 0;
+  animation: circuit-node .5s ease-out forwards;
+  animation-delay: calc(.45s + var(--i, 0) * 90ms);
+}
+@keyframes circuit-draw {
+  from { stroke-dashoffset: 1; }
+  to { stroke-dashoffset: 0; }
+}
+@keyframes circuit-node {
+  from { opacity: 0; }
+  to { opacity: .5; }
+}
+html[data-motion="reduced"] .panel-bg__traces path { stroke-dashoffset: 0; animation: none; }
+html[data-motion="reduced"] .panel-bg__nodes circle { opacity: .38; animation: none; }
+
+.app {
+  position: relative;
+  z-index: 1;
+}
+
 .shell { max-width: var(--shell); }
 
 :focus-visible {
@@ -340,13 +401,12 @@ html[data-motion="full"] .loader__field span:nth-child(2n) { animation-delay: -.
 .stage--hero {
   background:
     radial-gradient(circle at 16% 22%, rgba(34, 211, 238, .12), transparent 36%),
-    radial-gradient(circle at 82% 76%, rgba(244, 114, 182, .09), transparent 34%),
-    var(--bg);
+    radial-gradient(circle at 82% 76%, rgba(244, 114, 182, .09), transparent 34%);
 }
-.stage--services { background: linear-gradient(120deg, var(--bg), color-mix(in srgb, var(--cyan) 6%, var(--bg))); }
-.stage--agenda { background: radial-gradient(circle at 50% 0%, rgba(34, 211, 238, .09), transparent 42%), var(--bg); }
-.stage--process { background: linear-gradient(90deg, var(--bg), color-mix(in srgb, var(--violet) 6%, var(--bg))); }
-.stage--contact { background: radial-gradient(circle at 75% 30%, rgba(167, 139, 250, .1), transparent 38%), var(--bg); }
+.stage--services { background: linear-gradient(120deg, transparent, color-mix(in srgb, var(--cyan) 6%, transparent)); }
+.stage--agenda { background: radial-gradient(circle at 50% 0%, rgba(34, 211, 238, .09), transparent 42%); }
+.stage--process { background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--violet) 6%, transparent)); }
+.stage--contact { background: radial-gradient(circle at 75% 30%, rgba(167, 139, 250, .1), transparent 38%); }
 .stage--footer { background: #03060a; }
 html[data-theme="light"] .stage--footer { background: #d4eaf0; }
 

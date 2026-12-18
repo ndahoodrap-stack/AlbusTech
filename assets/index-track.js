@@ -9,6 +9,7 @@ if (rail) {
   const next = document.getElementById('rail-next');
 
   let active = 0;
+  let painted = -1;
   let ticking = false;
   let wheelLocked = false;
 
@@ -38,6 +39,10 @@ if (rail) {
 
   function setActive(index) {
     active = index;
+    if (index !== painted) {
+      painted = index;
+      document.dispatchEvent(new CustomEvent('alubstech:stage'));
+    }
     const total = String(stages.length).padStart(2, '0');
     if (count) count.textContent = `${String(index + 1).padStart(2, '0')} / ${total}`;
     if (fill) fill.style.width = `${((index + 1) / stages.length) * 100}%`;

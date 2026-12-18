@@ -110,6 +110,38 @@ function pulseCircuits() {
 }
 
 document.addEventListener('alubstech:circuit', pulseCircuits);
+document.addEventListener('alubstech:stage', pulseCircuits);
+
+/* En la pagina principal los circuitos arrancan cuando se va el loader. */
+function pulseWhenReady() {
+  if (!document.querySelector('.panel-bg') || !document.getElementById('app')) return;
+  let fired = false;
+  const fire = () => {
+    if (fired) return;
+    fired = true;
+    pulseCircuits();
+  };
+  if (!document.getElementById('loader')) {
+    fire();
+    return;
+  }
+  if ('MutationObserver' in window) {
+    const observer = new MutationObserver(() => {
+      if (!document.getElementById('loader')) {
+        observer.disconnect();
+        fire();
+      }
+    });
+    observer.observe(document.body, { childList: true });
+  }
+  window.addEventListener('load', () => {
+    setTimeout(() => {
+      if (!document.getElementById('loader')) fire();
+    }, 0);
+  }, { once: true });
+}
+
+pulseWhenReady();
 
 /* ------------------------------------------------------------------ */
 /* Revelado suave de secciones, tarjetas y filas del panel             */

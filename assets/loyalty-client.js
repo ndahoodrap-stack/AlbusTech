@@ -90,24 +90,30 @@ async function login(username, password) {
   storeSession(data, username.trim(), true);
 }
 
+const STAMP_CHECK_SVG = '<svg class="stamp-check" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.6l4.2 4.2L19 7.4"/></svg>';
+
 function buildStamp(num, stamps, discounts, tier) {
-  const reward = discounts[String(num)] || '';
+  const reward = String(discounts[String(num)] || '').trim();
   const marked = num <= stamps;
-  const el = document.createElement('div');
-  el.className = 'stamp' + (marked ? ' marked' : '');
-  el.setAttribute('aria-label', `Casilla ${num}${reward ? ', beneficio ' + reward : ''}${marked ? ', sellada' : ', sin sellar'}`);
-  if (!marked && reward) el.textContent = reward;
-  if (marked) {
-    const img = document.createElement('img');
-    img.className = 'stamp-seal';
-    img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(
-      SEAL_SVG.replace(/{COLOR}/g, TIER_SEAL_COLORS[tier] || TIER_SEAL_COLORS.gold)
-    );
-    img.alt = 'Sello AlbusTech';
-    img.draggable = false;
-    el.appendChild(img);
+  const slot = document.createElement('div');
+  slot.className = 'stamp-slot' + (reward ? ' has-benefit' : '') + (marked ? ' is-marked' : '');
+  slot.setAttribute('role', 'listitem');
+  slot.setAttribute('aria-label', `Casilla ${num}${reward ? ', beneficio ' + reward : ', sin beneficio'}${marked ? ', sellada' : ', sin sellar'}`);
+
+  const token = document.createElement('div');
+  token.className = 'stamp' + (reward ? ' has-benefit' : '') + (marked ? ' marked' : '');
+  token.setAttribute('aria-hidden', 'true');
+  if (marked) token.innerHTML = STAMP_CHECK_SVG;
+  else token.textContent = String(num);
+  slot.appendChild(token);
+
+  if (reward) {
+    const benefit = document.createElement('span');
+    benefit.className = 'stamp-benefit';
+    benefit.textContent = reward;
+    slot.appendChild(benefit);
   }
-  return el;
+  return slot;
 }
 
 function renderCard(card) {

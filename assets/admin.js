@@ -14,6 +14,8 @@ const state = {
   closures: [],
   blocks: [],
   hours: [],
+  slotMinutes: 30,
+  slotSaving: false,
   loading: false,
   tab: 'bookings'
 };
@@ -208,7 +210,8 @@ function cacheDom() {
     'blocks-list', 'blocks-empty', 'block-form', 'block-day', 'block-start', 'block-end', 'block-reason', 'block-error',
     'services-list', 'services-error', 'services-retry',
     'hours-form', 'hours-editor-body', 'hours-error', 'hours-summary', 'hours-copy-source',
-    'hours-copy-all', 'hours-dirty', 'hours-save',
+    'hours-copy-all', 'hours-dirty', 'hours-save', 'hours-intro',
+    'slot-interval', 'slot-interval-status',
     'confirm-dialog', 'confirm-title', 'confirm-text', 'confirm-accept', 'toast'
   ];
   ids.forEach(id => {
@@ -286,6 +289,7 @@ function wireInterface() {
     dom.hoursForm.addEventListener('change', onHoursInput);
   }
   if (dom.hoursCopyAll) dom.hoursCopyAll.addEventListener('click', onCopyHoursToAll);
+  if (dom.slotInterval) dom.slotInterval.addEventListener('change', onSlotIntervalChange);
 
   updateLiveClock();
   window.setInterval(updateLiveClock, 30000);
@@ -456,7 +460,8 @@ async function loadAll(announce = false) {
     services: api('/services?select=id,slug,name,description,duration_min,price_note,active,sort_order&order=sort_order.asc'),
     closures: api('/closures?select=id,day,reason&order=day.asc'),
     blocks: api('/time_blocks?select=id,day,start_time,end_time,reason&order=day.asc,start_time.asc'),
-    hours: api('/business_hours?select=weekday,is_open,open_time,close_time,break_start,break_end&order=weekday.asc')
+    hours: api('/business_hours?select=weekday,is_open,open_time,close_time,break_start,break_end&order=weekday.asc'),
+    settings: api('/booking_settings?select=slot_minutes&id=eq.1')
   };
 
   const entries = Object.entries(tasks);
@@ -471,11 +476,16 @@ async function loadAll(announce = false) {
       if (key === 'closures') state.closures = Array.isArray(result.value) ? result.value : [];
       if (key === 'blocks') state.blocks = Array.isArray(result.value) ? result.value : [];
       if (key === 'hours') state.hours = Array.isArray(result.value) ? result.value : [];
+      if (key === 'settings') {
+        const row = Array.isArray(result.value) ? result.value[0] : result.value;
+        state.slotMinutes = normalizeSlotMinutes(row && row.slot_minutes);
+      }
     } else {
       if (isAuthError(result.reason)) authFailure = result.reason;
       if (key === 'bookings') show(dom.bookingsError);
       if (key === 'services') show(dom.servicesError);
       if (key === 'hours') showError(dom.hoursError, 'No pudimos cargar los horarios guardados. Recargá antes de editar.');
+      if (key === 'settings') showError(dom.hoursError, 'No pudimos cargar el intervalo entre turnos. Recargá antes de cambiarlo.');
     }
   });
 
@@ -1291,7 +1301,80 @@ function buildDayCard(row, index) {
   ]);
 }
 
+const SLOT_MINUTE_OPTIONS = [15, 30, 45, 60];
+
+function normalizeSlotMinutes(value) {
+  const minutes = Number(value);
+  return SLOT_MINUTE_OPTIONS.includes(minutes) ? minutes : 30;
+}
+
+function slotPhrase(minutes) {
+  return `cada ${normalizeSlotMinutes(minutes)} minutos`;
+}
+
+function setSlotStatus(text, tone) {
+  if (!dom.slotIntervalStatus) return;
+  dom.slotIntervalStatus.textContent = text || '';
+  dom.slotIntervalStatus.classList.toggle('is-error', tone === 'error');
+  dom.slotIntervalStatus.classList.toggle('is-ok', tone === 'ok');
+}
+
+function syncSlotUI() {
+  const minutes = normalizeSlotMinutes(state.slotMinutes);
+  if (dom.slotInterval) dom.slotInterval.value = String(minutes);
+  if (dom.hoursIntro) {
+    dom.hoursIntro.textContent = `Los turnos se generan ${slotPhrase(minutes)} dentro de este horario, salteando la pausa. Los cierres y bloqueos se aplican por encima.`;
+  }
+}
+
+async function onSlotIntervalChange() {
+  if (!dom.slotInterval || state.slotSaving) return;
+  const previous = normalizeSlotMinutes(state.slotMinutes);
+  const next = normalizeSlotMinutes(dom.slotInterval.value);
+  if (next === previous) return;
+
+  hide(dom.hoursError);
+  state.slotSaving = true;
+  dom.slotInterval.disabled = true;
+  setSlotStatus('Guardando...', '');
+
+  try {
+    let saved = await api('/booking_settings?id=eq.1', {
+      method: 'PATCH',
+      prefer: 'return=representation',
+      body: { slot_minutes: next }
+    });
+    if (!Array.isArray(saved) || !saved.length) {
+      saved = await api('/booking_settings?on_conflict=id', {
+        method: 'POST',
+        prefer: 'resolution=merge-duplicates,return=representation',
+        body: { id: 1, slot_minutes: next }
+      });
+    }
+    if (!Array.isArray(saved) || !saved.length) {
+      throw new Error('El servidor no confirmó el nuevo intervalo.');
+    }
+    state.slotMinutes = next;
+    syncSlotUI();
+    setSlotStatus(`Guardado: ${slotPhrase(next)}.`, 'ok');
+    toast(`La agenda ahora genera turnos ${slotPhrase(next)}.`);
+  } catch (error) {
+    if (isAuthError(error)) {
+      clearSession();
+      showLogin(error.message);
+      return;
+    }
+    dom.slotInterval.value = String(previous);
+    setSlotStatus('No se pudo guardar.', 'error');
+    showError(dom.hoursError, `No se pudo guardar el intervalo entre turnos. ${error.message}`);
+  } finally {
+    state.slotSaving = false;
+    if (dom.slotInterval) dom.slotInterval.disabled = false;
+  }
+}
+
 function renderHours() {
+  syncSlotUI();
   if (!dom.hoursEditorBody) return;
   dom.hoursEditorBody.innerHTML = '';
   const fragment = document.createDocumentFragment();

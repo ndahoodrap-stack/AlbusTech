@@ -1764,3 +1764,214 @@ html[data-motion="full"] .admin-body .day-card.has-break .break-pair { animation
 html[data-motion="reduced"] .panel-bg__traces path { stroke-dashoffset: 0; animation: none; }
 html[data-motion="reduced"] .panel-bg__nodes circle { opacity: .42; animation: none; }
 html[data-motion="reduced"] .admin-body .reveal { opacity: 1; translate: none; }
+
+/* Intervalo entre turnos ------------------------------------------- */
+.admin-body .slot-config {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: .75rem 1rem;
+  margin-top: 1rem;
+  padding: .8rem .9rem;
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--cyan);
+  background:
+    linear-gradient(160deg, color-mix(in srgb, var(--surface) 92%, var(--cyan) 8%), var(--surface)),
+    var(--surface);
+}
+.admin-body .slot-config__copy {
+  display: flex;
+  flex-direction: column;
+  gap: .22rem;
+  min-width: 220px;
+  flex: 1 1 320px;
+  max-width: 62ch;
+}
+.admin-body .slot-config__copy label {
+  color: var(--ink);
+  font-size: .68rem;
+  letter-spacing: .12em;
+}
+.admin-body .slot-config__copy p { margin: 0; }
+.admin-body .slot-config__control {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .55rem .7rem;
+}
+.admin-body .slot-config select {
+  min-width: 200px;
+  min-height: 44px;
+  padding: .35rem 1.9rem .35rem .6rem;
+  border: 1px solid var(--line-strong);
+  border-radius: 0;
+  background-color: color-mix(in srgb, var(--paper) 72%, var(--surface) 28%);
+  color: var(--ink);
+  font-family: var(--font-mono);
+  font-size: .8125rem;
+  accent-color: var(--cyan);
+}
+.admin-body .slot-config select:focus-visible {
+  outline: none;
+  border-color: var(--cyan);
+  box-shadow: 0 0 0 2px var(--gold-soft), 0 0 18px -6px var(--glow-cyan);
+}
+.admin-body .slot-config select:disabled { opacity: .6; }
+.admin-body .slot-config__status { min-height: 1em; color: var(--ok); }
+.admin-body .slot-config__status.is-error { color: var(--red); }
+
+/* Beneficios por sello en la tarjeta seleccionada ------------------ */
+.admin-body .stamp-progress {
+  height: 6px;
+  margin: .15rem 0 .35rem;
+  border: 1px solid var(--line);
+  background: color-mix(in srgb, var(--paper) 70%, transparent);
+  overflow: hidden;
+}
+.admin-body .stamp-progress span {
+  display: block;
+  width: 0;
+  height: 100%;
+  background: linear-gradient(90deg, color-mix(in srgb, var(--cyan) 60%, transparent), var(--cyan));
+  box-shadow: 0 0 10px -2px var(--cyan);
+  transition: width .24s ease;
+}
+.admin-body .stamp-progress__note {
+  margin: 0 0 .75rem;
+  font-family: var(--font-mono);
+  font-size: .6rem;
+  letter-spacing: .05em;
+  line-height: 1.55;
+  color: var(--ink-2);
+}
+.admin-body .stamp-progress__note[data-state="complete"] { color: var(--ok); }
+.admin-body .stamp-progress__note[data-state="next"] { color: var(--cyan-soft); }
+
+.admin-body .stamp-grid {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: .5rem;
+  margin: .7rem 0 .9rem;
+}
+.admin-body .stamp-plan__card {
+  appearance: none;
+  --tier-ink: var(--tier-gold);
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: flex-start;
+  gap: .32rem;
+  aspect-ratio: auto;
+  min-height: 0;
+  padding: .55rem .6rem .5rem;
+  overflow: visible;
+  border: 1px solid var(--line);
+  border-left: 2px solid var(--line-strong);
+  border-radius: 0;
+  background: color-mix(in srgb, var(--surface) 86%, transparent);
+  color: var(--ink-2);
+  font-family: inherit;
+  font-size: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color .15s ease, background-color .15s ease, box-shadow .16s ease;
+}
+.admin-body .stamp-plan__card[data-tier="gold"] { --tier-ink: var(--tier-gold); }
+.admin-body .stamp-plan__card[data-tier="green"] { --tier-ink: var(--tier-green); }
+.admin-body .stamp-plan__card[data-tier="violet"] { --tier-ink: var(--tier-violet); }
+.admin-body .stamp-plan__card:hover {
+  border-color: var(--line-strong);
+  background: color-mix(in srgb, var(--surface) 94%, var(--tier-ink) 6%);
+}
+.admin-body .stamp-plan__card.is-done {
+  border-color: color-mix(in srgb, var(--tier-ink) 55%, var(--line));
+  border-left-color: var(--tier-ink);
+  background: color-mix(in srgb, var(--surface) 90%, var(--tier-ink) 10%);
+  color: var(--ink);
+}
+.admin-body .stamp-plan__card.is-next {
+  border-color: color-mix(in srgb, var(--cyan) 45%, var(--line));
+  border-left-color: color-mix(in srgb, var(--cyan) 55%, var(--line-strong));
+  background: color-mix(in srgb, var(--surface) 95%, var(--cyan) 5%);
+}
+.admin-body .stamp-plan__card.is-next-benefit {
+  border-color: var(--cyan);
+  border-left-color: var(--cyan);
+  background: color-mix(in srgb, var(--surface) 92%, var(--cyan) 8%);
+  box-shadow: 0 0 18px -12px var(--glow-cyan);
+}
+.admin-body .stamp-plan__card.is-locked { opacity: .78; }
+.admin-body .stamp-plan__card.is-locked:hover { opacity: 1; }
+.admin-body .stamp-plan__top { display: flex; align-items: center; gap: .4rem; }
+.admin-body .stamp-plan__token {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  flex: none;
+  border: 1px solid var(--line-strong);
+  border-radius: 50%;
+  color: var(--ink-3);
+  font-family: var(--font-mono);
+  font-size: .68rem;
+  font-weight: 600;
+}
+.admin-body .stamp-plan__card.is-done .stamp-plan__token {
+  border-color: var(--tier-ink);
+  background: var(--tier-ink);
+  color: #041014;
+}
+.admin-body .stamp-plan__card.is-next .stamp-plan__token {
+  border-style: dashed;
+  border-color: color-mix(in srgb, var(--cyan) 70%, var(--line));
+  color: var(--cyan-soft);
+}
+.admin-body .stamp-plan__card.is-next-benefit .stamp-plan__token {
+  border-style: dashed;
+  border-color: var(--cyan);
+  color: var(--cyan-soft);
+}
+.admin-body .stamp-plan__token svg {
+  width: 60%;
+  height: 60%;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.admin-body .stamp-plan__slot {
+  font-family: var(--font-mono);
+  font-size: .58rem;
+  letter-spacing: .1em;
+  text-transform: uppercase;
+  color: var(--ink-3);
+}
+.admin-body .stamp-plan__reward {
+  font-size: .8125rem;
+  font-weight: 600;
+  line-height: 1.3;
+  color: var(--tier-ink);
+  overflow-wrap: anywhere;
+}
+.admin-body .stamp-plan__reward.is-empty {
+  font-size: .7rem;
+  font-weight: 400;
+  color: var(--ink-3);
+}
+.admin-body .stamp-plan__state {
+  font-family: var(--font-mono);
+  font-size: .55rem;
+  letter-spacing: .07em;
+  text-transform: uppercase;
+  color: var(--ink-3);
+}
+.admin-body .stamp-plan__card.is-done .stamp-plan__state { color: var(--tier-ink); }
+.admin-body .stamp-plan__card.is-next .stamp-plan__state { color: var(--cyan-soft); }
+.admin-body .stamp-plan__card.is-next-benefit .stamp-plan__state { color: var(--cyan-soft); }
+
+@media (max-width: 600px) {
+  .admin-body .stamp-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .admin-body .slot-config__control { width: 100%; }
+  .admin-body .slot-config select { flex: 1; min-width: 0; }
+}

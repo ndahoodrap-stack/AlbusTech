@@ -11,7 +11,7 @@
 <link rel="preload" href="assets/fonts/archivo-var-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="assets/fonts/plexmono-400-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="assets/styles.css?v=3">
-<link rel="stylesheet" href="assets/panel.css?v=1">
+<link rel="stylesheet" href="assets/panel.css?v=3">
 <script>
   (function () {
     var root = document.documentElement;
@@ -363,7 +363,23 @@
               <span><i class="legend-dot legend-dot--break"></i> Pausa</span>
             </div>
           </header>
-          <p class="admin-section__intro">Los turnos se generan cada 30 minutos dentro de este horario, salteando la pausa. Los cierres y bloqueos se aplican por encima.</p>
+          <p class="admin-section__intro" id="hours-intro">Los turnos se generan cada 30 minutos dentro de este horario, salteando la pausa. Los cierres y bloqueos se aplican por encima.</p>
+
+          <div class="slot-config">
+            <div class="slot-config__copy">
+              <label class="mono-label" for="slot-interval">Intervalo entre turnos</label>
+              <p class="fine-note">Cada cuánto arranca un turno en la agenda. La duración de cada servicio no cambia. Se guarda solo al cambiar.</p>
+            </div>
+            <div class="slot-config__control">
+              <select id="slot-interval">
+                <option value="15">Cada 15 minutos</option>
+                <option value="30">Cada 30 minutos</option>
+                <option value="45">Cada 45 minutos</option>
+                <option value="60">Cada 60 minutos</option>
+              </select>
+              <span class="slot-config__status mono-label" id="slot-interval-status" role="status" aria-live="polite"></span>
+            </div>
+          </div>
 
           <form id="hours-form" novalidate>
             <div class="hours-tools">
@@ -473,6 +489,8 @@
                   <label id="ld-stamps-label">Sellos de la tarjeta</label>
                   <span class="mono-label"><span id="ld-stamps-count">0</span> / 8</span>
                 </div>
+                <div class="stamp-progress" aria-hidden="true"><span id="ld-progress-fill"></span></div>
+                <p class="stamp-progress__note" id="ld-progress-note"></p>
                 <div class="stamp-grid" id="ld-stamps" role="group" aria-labelledby="ld-stamps-label"></div>
                 <div class="stamp-stepper">
                   <button class="stepper-btn" type="button" id="ld-minus" aria-label="Quitar un sello">−</button>
@@ -543,8 +561,8 @@
 
 <p class="toast" id="toast" role="status" aria-live="polite" hidden></p>
 
-<script type="module" src="assets/admin.js?v=4"></script>
-<script type="module" src="assets/loyalty-admin.js?v=3"></script>
-<script type="module" src="assets/fx.js?v=4"></script>
+<script type="module" src="assets/admin.js?v=6"></script>
+<script type="module" src="assets/loyalty-admin.js?v=5"></script>
+<script type="module" src="assets/fx.js?v=5"></script>
 </body>
 </html>

@@ -281,20 +281,64 @@ function renderStamps(c) {
   wrap.innerHTML = '';
   const tierDiscounts = (tiers.find(item => item.tier === c.tier)?.discounts) || {};
   const checkSvg = '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 12.5l4.2 4.2L19 7"></path></svg>';
+  const stamps = Math.max(0, Math.min(8, Number(c.stamps) || 0));
+
+  let nextBenefit = null;
+  for (let i = stamps + 1; i <= 8; i += 1) {
+    const reward = String(tierDiscounts[String(i)] || '').trim();
+    if (reward) { nextBenefit = { index: i, reward }; break; }
+  }
+
+  const progressFill = $('ld-progress-fill');
+  if (progressFill) progressFill.style.width = `${(stamps / 8) * 100}%`;
+  const progressNote = $('ld-progress-note');
+  if (progressNote) {
+    if (stamps >= 8) {
+      const lastReward = String(tierDiscounts['8'] || '').trim();
+      progressNote.textContent = lastReward
+        ? `8 de 8 sellos · tarjeta completa. Beneficio final: ${lastReward}.`
+        : '8 de 8 sellos · tarjeta completa.';
+      progressNote.dataset.state = 'complete';
+    } else if (nextBenefit) {
+      const remaining = nextBenefit.index - stamps;
+      progressNote.textContent = `${stamps} de 8 sellos · próximo beneficio: ${nextBenefit.reward} en el sello ${nextBenefit.index} (${remaining === 1 ? 'falta 1 sello' : `faltan ${remaining} sellos`}).`;
+      progressNote.dataset.state = 'next';
+    } else {
+      progressNote.textContent = `${stamps} de 8 sellos · sin beneficios configurados por delante.`;
+      progressNote.dataset.state = 'empty';
+    }
+  }
 
   for (let i = 1; i <= 8; i += 1) {
-    const reward = tierDiscounts[String(i)] || '';
-    const marked = i <= c.stamps;
+    const reward = String(tierDiscounts[String(i)] || '').trim();
+    const marked = i <= stamps;
+    const isNextStamp = i === stamps + 1;
+    const isNextBenefit = !marked && nextBenefit !== null && i === nextBenefit.index;
+    const missing = i - stamps;
+    const stateKey = marked ? 'done' : (isNextBenefit ? 'next-benefit' : (isNextStamp ? 'next' : 'locked'));
+    const stateLabel = marked
+      ? 'Alcanzado'
+      : (isNextBenefit
+        ? 'Próximo beneficio'
+        : (isNextStamp ? 'Siguiente sello' : `Faltan ${missing} ${missing === 1 ? 'sello' : 'sellos'}`));
     const button = document.createElement('button');
     button.type = 'button';
-    button.className = `slot-stamp${marked ? ' is-marked' : ''}`;
+    button.className = `slot-stamp stamp-plan__card is-${stateKey}${reward ? ' has-reward' : ''}`;
     button.dataset.tier = c.tier;
+    button.dataset.slot = String(i);
     button.setAttribute('aria-pressed', String(marked));
-    button.setAttribute('aria-label', `Sello ${i}${reward ? `: ${reward}` : ''}${marked ? ', marcado' : ''}`);
-    button.title = reward ? `Sello ${i}: ${reward}` : `Sello ${i}`;
-    button.innerHTML = marked ? checkSvg : `<span>${i}</span>`;
+    button.setAttribute('aria-label', `Sello ${i}${reward ? `: ${reward}` : ': sin beneficio'}. ${marked ? 'Alcanzado' : stateLabel}.`);
+    button.title = `Sello ${i}${reward ? `: ${reward}` : ''}`;
+    button.innerHTML = `
+      <span class="stamp-plan__top">
+        <span class="stamp-plan__token">${marked ? checkSvg : i}</span>
+        <span class="stamp-plan__slot">Sello ${i}</span>
+      </span>
+      <span class="stamp-plan__reward${reward ? '' : ' is-empty'}">${reward ? esc(reward) : 'Sin beneficio'}</span>
+      <span class="stamp-plan__state">${stateLabel}</span>`;
     button.addEventListener('click', () => {
-      c.stamps = c.stamps === i ? i - 1 : i;
+      const current = Number(c.stamps) || 0;
+      c.stamps = current === i ? i - 1 : i;
       syncStamps(c);
     });
     wrap.appendChild(button);
@@ -302,14 +346,13 @@ function renderStamps(c) {
 
   const hint = $('ld-stamp-hint');
   if (hint) {
-    if (c.stamps >= 8) {
-      const lastReward = tierDiscounts['8'];
+    if (stamps >= 8) {
+      const lastReward = String(tierDiscounts['8'] || '').trim();
       hint.textContent = lastReward ? `Tarjeta completa. Beneficio final: ${lastReward}.` : 'Tarjeta completa.';
+    } else if (nextBenefit) {
+      hint.textContent = `Próximo beneficio: ${nextBenefit.reward} en el sello ${nextBenefit.index}. Tocá un sello para marcar hasta ahí.`;
     } else {
-      const nextReward = tierDiscounts[String(c.stamps + 1)];
-      hint.textContent = nextReward
-        ? `Próximo sello (${c.stamps + 1}): ${nextReward}.`
-        : 'Tocá un sello para marcar hasta ahí.';
+      hint.textContent = 'Tocá un sello para marcar hasta ahí.';
     }
   }
 }
