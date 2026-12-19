@@ -106,13 +106,22 @@
   .stamp.marked{
     background:radial-gradient(circle at 32% 26%, var(--gold-light) 0%, var(--gold) 62%, var(--gold-dark) 100%);
     color:var(--ink-a);border-color:var(--gold-light);
+    --seal-screen:color-mix(in srgb, var(--gold-light) 86%, #fff);
     box-shadow:0 2px 10px rgba(0,0,0,.38), 0 0 0 2px color-mix(in srgb, var(--gold-light) 22%, transparent);
   }
   .stamp.marked.has-benefit{
     box-shadow:0 2px 12px rgba(0,0,0,.4), 0 0 0 2px color-mix(in srgb, var(--gold-light) 34%, transparent), 0 0 16px color-mix(in srgb, var(--gold) 32%, transparent);
   }
-  .stamp-check{width:58%;height:58%;display:block;pointer-events:none}
-  .stamp-check path{fill:none;stroke:currentColor;stroke-width:2.8;stroke-linecap:round;stroke-linejoin:round}
+  .stamp-seal{width:108%;height:108%;display:block;margin:-4%;pointer-events:none;overflow:visible}
+  @keyframes seal-stamp{
+    0%{opacity:0;transform:scale(1.45) rotate(-10deg)}
+    60%{opacity:1;transform:scale(.94) rotate(0deg)}
+    100%{opacity:1;transform:scale(1) rotate(0deg)}
+  }
+  html[data-motion="full"] .stamp.marked .stamp-seal{
+    animation:seal-stamp .5s cubic-bezier(.22,.61,.36,1) both;
+    animation-delay:calc(var(--i, 1) * 55ms);
+  }
   .stamp-benefit{
     display:block;max-width:100%;
     font-family:'Archivo',system-ui,-apple-system,sans-serif;font-weight:700;
@@ -137,9 +146,254 @@
   .loyalty-info .stat{padding:14px 16px}
   .loyalty-note{color:var(--muted);font-size:14px;margin-top:12px;text-align:center}
 
+  /* Experiencia one-page del cliente: escena, secciones y riel */
+  body.admin-body.client-active{
+    --tier-ink:var(--tier-gold);
+    overflow-x:hidden;
+  }
+  body.admin-body.client-active[data-tier="green"]{--tier-ink:var(--tier-green)}
+  body.admin-body.client-active[data-tier="violet"]{--tier-ink:var(--tier-violet)}
+  body.admin-body.client-active[data-tier="gold"]{--tier-ink:var(--tier-gold)}
+
+  .client-scene{position:fixed;inset:0;z-index:0;overflow:hidden;pointer-events:none;opacity:0;transition:opacity .7s ease}
+  body.admin-body.client-active .client-scene{opacity:1}
+  .client-scene__glow{
+    position:absolute;width:min(78vmax,900px);aspect-ratio:1;border-radius:50%;
+    background:radial-gradient(circle, currentColor 0%, transparent 66%);
+    filter:blur(6px);opacity:.55;color:var(--scene-a, transparent);
+    transition:color .9s ease, opacity .9s ease;
+  }
+  .client-scene__glow--a{top:-34%;right:-18%}
+  .client-scene__glow--b{bottom:-40%;left:-22%;color:var(--scene-b, transparent);opacity:.4}
+  .client-scene__beam{
+    position:absolute;top:0;left:0;width:100%;height:1px;
+    background:linear-gradient(90deg, transparent, var(--cyan-soft), transparent);
+    opacity:.32;transform:translateY(calc(var(--scroll-progress, 0) * 100vh));
+  }
+  body.admin-body.client-active[data-scene="tarjeta"][data-tier="gold"]{--scene-a:rgba(215,169,62,.34);--scene-b:rgba(34,211,238,.14)}
+  body.admin-body.client-active[data-scene="tarjeta"][data-tier="green"]{--scene-a:rgba(63,174,99,.34);--scene-b:rgba(34,211,238,.14)}
+  body.admin-body.client-active[data-scene="tarjeta"][data-tier="violet"]{--scene-a:rgba(168,106,224,.34);--scene-b:rgba(34,211,238,.14)}
+  body.admin-body.client-active[data-scene="historial"]{--scene-a:rgba(34,211,238,.28);--scene-b:rgba(167,139,250,.2)}
+  body.admin-body.client-active[data-scene="agenda"]{--scene-a:rgba(52,211,153,.26);--scene-b:rgba(34,211,238,.22)}
+  html[data-motion="full"] .client-scene__glow{
+    transform:translate3d(calc((var(--scroll-progress, 0) - .5) * -70px), calc((var(--scroll-progress, 0) - .5) * 90px), 0);
+    transition:color .9s ease, opacity .9s ease, transform .2s linear;
+  }
+  html[data-motion="full"] .client-scene__glow--b{
+    transform:translate3d(calc((var(--scroll-progress, 0) - .5) * 90px), calc((var(--scroll-progress, 0) - .5) * -70px), 0);
+  }
+  html[data-motion="full"] body.client-active .panel-bg svg{
+    transform:translate3d(0, calc(var(--scroll-progress, 0) * -34px), 0) scale(1.04);
+    transition:transform .2s linear;
+  }
+
+  .client-section{
+    position:relative;
+    min-height:calc(100svh - var(--header-h));
+    display:flex;flex-direction:column;justify-content:center;
+    padding-block:clamp(1.5rem, 5vh, 3.25rem);
+    scroll-margin-top:var(--header-h);
+  }
+  .client-section + .client-section{
+    border-top:1px solid color-mix(in srgb, var(--cyan) 12%, transparent);
+  }
+  .client-section__inner{width:100%;max-width:820px;margin:0 auto}
+  .client-section__head{max-width:660px;margin:0 auto 1.4rem;text-align:center}
+  .client-section__head .eyebrow{justify-content:center}
+  .client-section__head h2{
+    margin:.3rem 0 .5rem;
+    color:var(--ink);
+    font-size:clamp(1.65rem, 4vw, 2.25rem);
+    letter-spacing:-.03em;
+    line-height:1.1;
+    text-wrap:balance;
+  }
+  .client-section__lead{
+    margin:0;
+    color:var(--ink-2);
+    font-size:.9rem;
+    line-height:1.65;
+  }
+
+  .history-panel{
+    position:relative;
+    padding:clamp(1rem, 2.6vw, 1.6rem);
+    border:1px solid var(--line-strong);
+    background:
+      linear-gradient(155deg, color-mix(in srgb, var(--surface) 92%, var(--cyan) 8%), var(--surface) 68%),
+      var(--surface);
+    clip-path:polygon(0 0, calc(100% - 14px) 0, 100% 14px, 100% 100%, 14px 100%, 0 calc(100% - 14px));
+  }
+  .history-panel__head{
+    display:flex;align-items:center;justify-content:space-between;gap:1rem;
+    padding-bottom:.8rem;margin-bottom:.2rem;
+    border-bottom:1px solid var(--line);
+  }
+  .history-panel__count{
+    font-family:'IBM Plex Mono',monospace;font-size:.62rem;letter-spacing:.12em;
+    text-transform:uppercase;color:var(--cyan-soft);white-space:nowrap;
+  }
+  .history-state{
+    margin:0;padding:1.5rem .25rem .7rem;
+    color:var(--ink-3);font-size:.86rem;line-height:1.6;text-align:center;
+  }
+  .history-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}
+  .history-item{
+    position:relative;display:flex;gap:1rem;
+    padding:1rem .2rem;
+    border-bottom:1px solid color-mix(in srgb, var(--line) 75%, transparent);
+  }
+  .history-item:last-child{border-bottom:0;padding-bottom:.25rem}
+  .history-item__mark{
+    flex:0 0 42px;width:42px;height:42px;display:grid;place-items:center;
+    border:1px solid color-mix(in srgb, var(--cyan) 44%, var(--line));
+    background:color-mix(in srgb, var(--cyan) 8%, var(--surface));
+    color:var(--cyan-soft);
+    clip-path:polygon(0 0, calc(100% - 8px) 0, 100% 8px, 100% 100%, 8px 100%, 0 calc(100% - 8px));
+  }
+  .history-item__mark > svg:not(.stamp-seal){
+    width:21px;height:21px;fill:none;stroke:currentColor;
+    stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;
+  }
+  .history-item__mark .stamp-seal{width:82%;height:82%}
+  .history-item--stamp .history-item__mark,
+  .history-item--benefit .history-item__mark{
+    color:var(--tier-ink);
+    border-color:color-mix(in srgb, var(--tier-ink) 55%, var(--line));
+    background:color-mix(in srgb, var(--tier-ink) 10%, var(--surface));
+  }
+  .history-item--benefit .history-item__mark{color:var(--ok)}
+  .history-item--tier .history-item__mark{color:var(--violet)}
+  .history-item--card .history-item__mark{color:var(--ink-2)}
+  .history-item__body{flex:1;min-width:0}
+  .history-item__head{display:flex;align-items:baseline;justify-content:space-between;gap:.75rem;flex-wrap:wrap}
+  .history-item__title{color:var(--ink);font-size:.94rem;font-weight:600}
+  .history-item__date{
+    font-family:'IBM Plex Mono',monospace;font-size:.6rem;letter-spacing:.08em;
+    text-transform:uppercase;color:var(--ink-3);white-space:nowrap;
+  }
+  .history-item__detail{margin:.22rem 0 0;color:var(--ink-2);font-size:.82rem;line-height:1.5}
+  .history-item__meta{display:flex;align-items:center;flex-wrap:wrap;gap:.45rem;margin-top:.55rem}
+  .history-chip{
+    display:inline-flex;align-items:center;min-height:24px;padding:.12rem .5rem;
+    border:1px solid color-mix(in srgb, var(--tier-ink) 55%, transparent);
+    background:color-mix(in srgb, var(--tier-ink) 12%, transparent);
+    color:var(--tier-ink);
+    font-family:'IBM Plex Mono',monospace;font-size:.58rem;letter-spacing:.07em;text-transform:uppercase;
+  }
+  .history-chip.is-negative{
+    border-color:color-mix(in srgb, var(--busy) 55%, transparent);
+    background:color-mix(in srgb, var(--busy) 10%, transparent);color:var(--busy);
+  }
+  .history-chip--benefit{
+    border-color:color-mix(in srgb, var(--ok) 55%, transparent);
+    background:color-mix(in srgb, var(--ok) 12%, transparent);color:var(--ok);
+  }
+  .history-item__after{
+    font-family:'IBM Plex Mono',monospace;font-size:.58rem;letter-spacing:.07em;
+    text-transform:uppercase;color:var(--ink-3);
+  }
+
+  .agenda-cta{
+    position:relative;overflow:hidden;
+    display:grid;grid-template-columns:minmax(0, 1fr) auto;align-items:end;gap:1.2rem 2rem;
+    padding:clamp(1.5rem, 4vw, 2.8rem);
+    border:1px solid var(--line-strong);
+    background:
+      linear-gradient(145deg, color-mix(in srgb, var(--surface) 86%, var(--cyan) 14%), var(--surface) 58%, color-mix(in srgb, var(--surface) 88%, var(--ok) 12%));
+    clip-path:polygon(0 0, calc(100% - 18px) 0, 100% 18px, 100% 100%, 18px 100%, 0 calc(100% - 18px));
+  }
+  .agenda-cta::before{
+    content:"";position:absolute;inset:0;pointer-events:none;
+    background:radial-gradient(circle at 88% 16%, color-mix(in srgb, var(--cyan) 18%, transparent), transparent 46%);
+  }
+  .agenda-cta > *{position:relative;z-index:1}
+  .agenda-cta__copy{min-width:0}
+  .agenda-cta .eyebrow{justify-content:flex-start}
+  .agenda-cta h2{
+    margin:.3rem 0 .6rem;color:var(--ink);
+    font-size:clamp(1.6rem, 4vw, 2.2rem);letter-spacing:-.03em;line-height:1.1;
+    text-wrap:balance;
+  }
+  .agenda-cta__copy p:not(.eyebrow):not(.agenda-cta__meta){
+    margin:0 0 .8rem;color:var(--ink-2);font-size:.9rem;line-height:1.65;max-width:52ch;
+  }
+  .agenda-cta__meta{
+    margin:0;font-family:'IBM Plex Mono',monospace;font-size:.6rem;
+    letter-spacing:.14em;text-transform:uppercase;color:var(--cyan-soft);
+  }
+  .agenda-cta__btn{
+    min-height:54px;padding:.85rem 1.5rem;gap:.65rem;
+    font-size:.95rem;white-space:nowrap;
+  }
+  .agenda-cta__btn svg{
+    width:20px;height:20px;fill:none;stroke:currentColor;
+    stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;
+  }
+  .agenda-cta__hint{
+    grid-column:1 / -1;margin:0;
+    color:var(--ink-3);font-size:.75rem;line-height:1.5;
+  }
+
+  .client-rail{
+    position:fixed;right:clamp(.75rem, 2.2vw, 1.75rem);top:50%;
+    transform:translateY(-50%);z-index:70;
+    display:none;flex-direction:column;align-items:flex-end;gap:.4rem;
+    padding:.65rem .7rem;
+    border:1px solid var(--line);
+    background:color-mix(in srgb, var(--bg) 78%, transparent);
+    backdrop-filter:blur(12px);
+  }
+  body.admin-body.client-active .client-rail{display:flex}
+  .client-rail__count{
+    font-family:'IBM Plex Mono',monospace;font-size:.58rem;letter-spacing:.12em;
+    color:var(--cyan-soft);white-space:nowrap;
+  }
+  .client-rail__track{display:block;width:88px;height:2px;background:var(--line);overflow:hidden}
+  .client-rail__fill{
+    display:block;height:100%;width:33%;background:var(--cyan);
+    box-shadow:0 0 10px var(--cyan);transition:width .25s linear;
+  }
+  .client-rail__links{display:flex;flex-direction:column;align-items:flex-end;gap:.05rem}
+  .client-rail__links a{
+    padding:.2rem .05rem;
+    font-family:'IBM Plex Mono',monospace;font-size:.56rem;letter-spacing:.12em;
+    text-transform:uppercase;text-decoration:none;color:var(--ink-3);
+    transition:color .2s ease;
+  }
+  .client-rail__links a:hover{color:var(--ink)}
+  .client-rail__links a.is-active{color:var(--ink)}
+  .client-rail__links a.is-active::after{
+    content:"";display:inline-block;width:5px;height:5px;margin-left:.35rem;vertical-align:middle;
+    background:var(--tier-ink, var(--cyan));box-shadow:0 0 8px var(--tier-ink, var(--cyan));
+  }
+
+  @media (max-width:1239px){
+    .client-rail{
+      right:50%;top:auto;bottom:.65rem;transform:translateX(50%);
+      flex-direction:row;align-items:center;gap:.6rem;
+      max-width:calc(100vw - 1.2rem);
+      padding:.38rem .6rem;
+    }
+    .client-rail__track{width:52px}
+    .client-rail__links{flex-direction:row;align-items:center;gap:.55rem}
+    .client-rail__links a.is-active::after{display:none}
+    body.admin-body.client-active .loyalty-wrap{padding-bottom:84px}
+  }
+
   @media (max-width:640px){
     .card{border-width:5px;padding:6%;border-radius:20px}
     .client-identity{flex-direction:column;gap:4px;text-align:center}
+    .client-section{min-height:auto;padding-block:2.2rem}
+    .client-section--card{min-height:calc(100svh - var(--header-h))}
+    .history-item{gap:.75rem;padding:.85rem .1rem}
+    .history-item__mark{flex-basis:36px;width:36px;height:36px}
+    .history-item__head{gap:.15rem}
+    .history-item__date{font-size:.56rem}
+    .agenda-cta{grid-template-columns:1fr;align-items:start}
+    .agenda-cta__btn{width:100%}
+    .client-rail__links a{font-size:.52rem;letter-spacing:.08em}
+    .client-rail__links{gap:.4rem}
   }
 </style>
 </head>
@@ -180,6 +434,11 @@
     </g>
   </svg>
 </div>
+<div class="client-scene" aria-hidden="true">
+  <span class="client-scene__glow client-scene__glow--a"></span>
+  <span class="client-scene__glow client-scene__glow--b"></span>
+  <span class="client-scene__beam"></span>
+</div>
 <header class="site-header">
   <div class="shell header-inner">
     <a class="brand" href="index.html" aria-label="AlbusTech">
@@ -193,6 +452,16 @@
     </div>
   </div>
 </header>
+
+<nav class="client-rail" id="client-rail" aria-label="Secciones de mi tarjeta">
+  <span class="client-rail__count" id="client-rail-count">01 / 03</span>
+  <span class="client-rail__track" aria-hidden="true"><i class="client-rail__fill" id="client-rail-fill"></i></span>
+  <span class="client-rail__links">
+    <a href="#seccion-tarjeta" data-scene-link="tarjeta" class="is-active" aria-current="true">Tarjeta</a>
+    <a href="#seccion-historial" data-scene-link="historial">Historial</a>
+    <a href="#seccion-agenda" data-scene-link="agenda">Agenda</a>
+  </span>
+</nav>
 
 <main id="main" class="admin-main">
   <div class="loyalty-wrap">
@@ -216,7 +485,8 @@
     </section>
 
     <section id="card-view" class="hidden" aria-labelledby="card-title">
-      <div class="client-head" style="max-width:720px;margin:0 auto;">
+      <section class="client-section client-section--card" id="seccion-tarjeta" data-scene="tarjeta" aria-labelledby="card-title">
+      <div class="client-head reveal" style="max-width:720px;margin:0 auto;">
         <header class="admin-top">
           <div>
             <p class="eyebrow mono">Tu tarjeta</p>
@@ -225,12 +495,12 @@
           </div>
         </header>
         <div class="client-identity">
-          <span class="client-identity__name" id="client-identity-name">—</span>
+          <span class="client-identity__name" id="client-identity-name">-</span>
           <span class="client-identity__progress" id="client-identity-progress">0 / 8</span>
         </div>
       </div>
 
-      <div class="client-flip-wrap" style="margin: 1.5rem auto 0;">
+      <div class="client-flip-wrap reveal" style="margin: 1.5rem auto 0; --reveal-delay: 70ms;">
         <div class="client-flip-card" id="client-flip-card" role="button" tabindex="0" aria-pressed="false" aria-label="Girar tarjeta para ver los sellos">
           <div class="client-face client-face-front">
             <div class="card tier-gold" id="client-card-front">
@@ -379,22 +649,63 @@
         </div>
       </div>
 
-      <div class="client-flip-actions" style="margin-top: 1.5rem; max-width:720px;margin-left:auto;margin-right:auto;">
+      <div class="client-flip-actions reveal" style="margin-top: 1.5rem; max-width:720px;margin-left:auto;margin-right:auto; --reveal-delay: 120ms;">
         <button type="button" class="btn" id="client-flip-btn" aria-pressed="false">Ver mis sellos</button>
         <p class="client-flip-hint" id="client-flip-hint">Pulsá la tarjeta o usá el botón para girarla.</p>
       </div>
 
-      <div class="loyalty-info">
+      <div class="loyalty-info reveal" style="--reveal-delay: 150ms;">
         <div class="stat"><p class="mono-label">Sellos</p><p class="stat__value" id="stat-stamps">0 / 8</p><p class="stat__note">Servicios registrados.</p></div>
-        <div class="stat"><p class="mono-label">Próximo beneficio</p><p class="stat__value stat__value--small" id="stat-next">—</p><p class="stat__note" id="stat-next-note">Se muestra cuando corresponda.</p></div>
-        <div class="stat"><p class="mono-label">Nivel</p><p class="stat__value stat__value--small" id="stat-tier">—</p><p class="stat__note">Asignado por el taller.</p></div>
+        <div class="stat"><p class="mono-label">Próximo beneficio</p><p class="stat__value stat__value--small" id="stat-next">-</p><p class="stat__note" id="stat-next-note">Se muestra cuando corresponda.</p></div>
+        <div class="stat"><p class="mono-label">Nivel</p><p class="stat__value stat__value--small" id="stat-tier">-</p><p class="stat__note">Asignado por el taller.</p></div>
       </div>
-      <p class="loyalty-note">Los sellos y beneficios los carga el taller cuando realizás un servicio. Esta vista es solo de consulta.</p>
+      <p class="loyalty-note reveal" style="--reveal-delay: 190ms;">Los sellos y beneficios los carga el taller cuando realizás un servicio. Esta vista es solo de consulta.</p>
+      </section>
+
+      <section class="client-section client-section--history" id="seccion-historial" data-scene="historial" aria-labelledby="history-title">
+        <div class="client-section__inner">
+          <header class="client-section__head reveal">
+            <p class="eyebrow mono"><span class="eyebrow__mark" aria-hidden="true"></span>Historial</p>
+            <h2 id="history-title">Tus movimientos</h2>
+            <p class="client-section__lead">Cada servicio suma sellos y acerca tu próximo beneficio. Acá queda registrado lo que el taller carga en tu tarjeta.</p>
+          </header>
+          <div class="history-panel reveal" style="--reveal-delay: 80ms;">
+            <div class="history-panel__head">
+              <span class="mono-label">REGISTRO</span>
+              <span class="history-panel__count" id="history-count">Cargando</span>
+            </div>
+            <p class="history-state" id="history-state" role="status">Cargando movimientos...</p>
+            <ol class="history-list" id="history-list"></ol>
+          </div>
+        </div>
+      </section>
+
+      <section class="client-section client-section--agenda" id="seccion-agenda" data-scene="agenda" aria-labelledby="agenda-cta-title">
+        <div class="client-section__inner">
+          <div class="agenda-cta reveal">
+            <div class="agenda-cta__copy">
+              <p class="eyebrow mono"><span class="eyebrow__mark" aria-hidden="true"></span>Próximo turno</p>
+              <h2 id="agenda-cta-title">¿Tenés otro equipo para revisar?</h2>
+              <p>Reservá un nuevo turno cuando quieras. Elegís el servicio, el día y el horario, y te guardamos el lugar.</p>
+              <p class="agenda-cta__meta">AGENDA ONLINE · CONFIRMACIÓN AL INSTANTE</p>
+            </div>
+            <a class="btn btn--primary agenda-cta__btn" href="index.html#agenda">
+              <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                <rect x="3.5" y="5" width="17" height="15.5" rx="2"></rect>
+                <path d="M3.5 9.5h17M8 3v4M16 3v4M8 13.5h3M8 17h6"></path>
+              </svg>
+              <span>Agendar nuevo turno</span>
+            </a>
+            <p class="agenda-cta__hint">También podés escribirnos por WhatsApp o acercarte a Cooperativa 26, Bolívar.</p>
+          </div>
+        </div>
+      </section>
     </section>
   </div>
 </main>
 
-<script type="module" src="assets/loyalty-client.js?v=7"></script>
+<script type="module" src="assets/loyalty-client.js?v=8"></script>
+<script type="module" src="assets/loyalty-scroll.js?v=1"></script>
 <script type="module" src="assets/fx.js?v=5"></script>
 </body>
 </html>

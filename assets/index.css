@@ -62,6 +62,7 @@ html[data-theme="light"] {
 html, body {
   height: 100%;
   overflow: hidden;
+  overscroll-behavior: none;
   background: var(--bg);
 }
 
@@ -371,6 +372,7 @@ html[data-motion="full"] .loader__field span:nth-child(2n) { animation-delay: -.
   scroll-snap-type: x mandatory;
   scrollbar-width: none;
   overscroll-behavior-x: contain;
+  overscroll-behavior-y: contain;
 }
 .page-rail::-webkit-scrollbar { display: none; }
 

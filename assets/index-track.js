@@ -133,6 +133,55 @@ if (rail) {
     setTimeout(() => { wheelLocked = false; }, 600);
   }, { passive: false });
 
+  // En celular el gesto vertical también avanza entre paneles, igual que la rueda en PC.
+  // Si el panel tiene contenido propio para scrollear, primero se recorre ese contenido.
+  let touchStartX = 0;
+  let touchStartY = 0;
+  let touchScroller = null;
+  let touchAtTop = true;
+  let touchAtBottom = true;
+  let touchIgnored = false;
+
+  rail.addEventListener('touchstart', event => {
+    if (event.touches.length !== 1) {
+      touchIgnored = true;
+      return;
+    }
+    touchIgnored = false;
+    const touch = event.touches[0];
+    touchStartX = touch.clientX;
+    touchStartY = touch.clientY;
+
+    const stage = event.target instanceof Element ? event.target.closest('.stage') : null;
+    touchScroller = scrollableInside(event.target);
+    if (!touchScroller && stage && stage.scrollHeight > stage.clientHeight + 2) {
+      touchScroller = stage;
+    }
+    if (touchScroller) {
+      touchAtTop = touchScroller.scrollTop <= 0;
+      touchAtBottom = touchScroller.scrollTop + touchScroller.clientHeight >= touchScroller.scrollHeight - 2;
+    } else {
+      touchAtTop = true;
+      touchAtBottom = true;
+    }
+  }, { passive: true });
+
+  rail.addEventListener('touchend', event => {
+    if (touchIgnored || !event.changedTouches.length) return;
+    const touch = event.changedTouches[0];
+    const dx = touch.clientX - touchStartX;
+    const dy = touch.clientY - touchStartY;
+    if (Math.abs(dy) < 46 || Math.abs(dy) < Math.abs(dx) * 1.25) return;
+    const direction = dy < 0 ? 1 : -1;
+    if (touchScroller) {
+      const canScroll = direction > 0 ? !touchAtBottom : !touchAtTop;
+      if (canScroll) return;
+    }
+    goTo(active + direction);
+  }, { passive: true });
+
+  rail.addEventListener('touchcancel', () => { touchIgnored = true; }, { passive: true });
+
   document.addEventListener('click', event => {
     const link = event.target.closest('a[href^="#"]');
     if (!link || link.classList.contains('skip-link')) return;
