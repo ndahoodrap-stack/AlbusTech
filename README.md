@@ -91,13 +91,13 @@ Los turnos cancelados no se borran: quedan como historial. Para liberar el horar
 
 ## Tarjetas de fidelización
 
-- `/tarjeta.html`: el cliente ingresa con el usuario y la contraseña que creó el admin y ve **solo su tarjeta** (nivel, sellos y próximo beneficio). No puede editar nada.
+- `/tarjeta.html`: el cliente ingresa con el usuario y la contraseña que creó el admin y ve **solo su tarjeta** (nivel, sellos y próximo beneficio), el historial de movimientos y un acceso para agendar un nuevo turno. No puede editar nada.
 - `/admin.html` → pestaña **Tarjetas**: el admin crea el usuario del cliente, elige el nivel, marca los sellos y edita los beneficios por casilla de cada nivel (Dorado, Verde y Violeta).
-- Los datos viven en Supabase: `loyalty_tiers` (beneficios por nivel) y `loyalty_clients` (nombre, usuario, nivel y sellos). El cliente lee su tarjeta vía RPC `get_my_loyalty_card` con RLS.
+- Los datos viven en Supabase: `loyalty_tiers` (beneficios por nivel), `loyalty_clients` (nombre, usuario, nivel y sellos) y `loyalty_history` (movimientos de la tarjeta). El cliente lee su tarjeta e historial vía RPC `get_my_loyalty_card` y `get_my_loyalty_history` con RLS.
 - La creación, el cambio de contraseña y la baja de clientes pasan por la Edge Function `admin-create-client` con service role en el servidor; la clave service role **nunca** viaja al navegador.
 - Los usuarios cliente se crean con email interno `usuario@clientes.albustech.app` y confirman automáticamente; el login es por usuario (sin `@dominio`).
 
-El sello marcado usa el diseño de `albustech.svg` con relleno blanco y trazo del color del nivel, para que se vea con contraste sobre la tarjeta.
+El sello marcado se adapta de `albustechsello.svg` como SVG inline que hereda el color y el tono de pantalla de cada nivel (Dorado, Verde y Violeta) y del tema claro u oscuro.
 
 ## Datos de contacto
 
