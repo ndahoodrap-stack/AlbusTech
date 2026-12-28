@@ -2063,8 +2063,6 @@ html[data-motion="reduced"] .admin-body .reveal { opacity: 1; translate: none; }
 }
 .admin-body .calc-breakdown dd { margin: 0; font-family: var(--font-mono); font-size: .82rem; color: var(--ink); }
 .admin-body .calc-breakdown .is-total dd { color: var(--cyan-soft); font-size: .95rem; }
-.admin-body .calc-breakdown .is-profit dd { color: var(--ok); }
-.admin-body .calc-breakdown .is-negative dd { color: var(--busy); }
 .admin-body .calc-note { margin: .65rem 0 0; font-size: .72rem; line-height: 1.5; color: var(--ink-3); }
 
 @media (max-width: 1020px) {

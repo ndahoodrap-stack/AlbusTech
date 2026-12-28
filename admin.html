@@ -11,7 +11,7 @@
 <link rel="preload" href="assets/fonts/archivo-var-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="assets/fonts/plexmono-400-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="assets/styles.css?v=3">
-<link rel="stylesheet" href="assets/panel.css?v=4">
+<link rel="stylesheet" href="assets/panel.css?v=5">
 <script>
   (function () {
     var root = document.documentElement;
@@ -379,36 +379,20 @@
             <header class="admin-section__head">
               <div class="admin-section__title">
                 <span class="admin-section__icon" aria-hidden="true">
-                  <svg viewBox="0 0 24 24" focusable="false"><rect x="4" y="3" width="16" height="18" rx="2"></rect><path d="M8 7h8M8 11h2M12 11h2M16 11h.01M8 15h2M12 15h2M16 15h.01M8 19h6"></path></svg>
+                  <svg viewBox="0 0 24 24" focusable="false"><path d="M19 5 5 19"></path><circle cx="7.5" cy="7.5" r="2.5"></circle><circle cx="16.5" cy="16.5" r="2.5"></circle></svg>
                 </span>
                 <div>
-                  <p class="mono-label">Simulador de precios</p>
-                  <h2 id="costs-calc-title">Calcular costos y descuentos</h2>
+                  <p class="mono-label">Calculadora rápida</p>
+                  <h2 id="costs-calc-title">Calcular descuentos</h2>
                 </div>
               </div>
             </header>
-            <p class="admin-section__intro">Elegí un servicio de la lista o cargá los valores a mano. El descuento puede ser un porcentaje o un monto fijo sobre el total.</p>
+            <p class="admin-section__intro">Ingresá el precio y el descuento. La cuenta se actualiza mientras escribís.</p>
             <form id="costs-calculator" class="admin-form costs-calculator" novalidate>
-              <div class="field">
-                <label for="calc-service">Servicio</label>
-                <select id="calc-service">
-                  <option value="">Personalizado</option>
-                </select>
-              </div>
               <div class="admin-form__row">
                 <div class="field">
-                  <label for="calc-price">Precio unitario ($)</label>
-                  <input id="calc-price" type="number" min="0" step="0.01" inputmode="decimal" value="0">
-                </div>
-                <div class="field">
-                  <label for="calc-cost">Costo unitario ($)</label>
-                  <input id="calc-cost" type="number" min="0" step="0.01" inputmode="decimal" value="0">
-                </div>
-              </div>
-              <div class="admin-form__row">
-                <div class="field">
-                  <label for="calc-qty">Cantidad</label>
-                  <input id="calc-qty" type="number" min="1" step="1" inputmode="numeric" value="1">
+                  <label for="calc-price">Precio ($)</label>
+                  <input id="calc-price" type="number" min="0" step="0.01" inputmode="decimal" placeholder="0" value="0">
                 </div>
                 <div class="field">
                   <label for="calc-discount-type">Tipo de descuento</label>
@@ -423,14 +407,11 @@
                 <input id="calc-discount-value" type="number" min="0" step="0.01" inputmode="decimal" value="0">
               </div>
               <dl class="calc-breakdown" id="calc-result" aria-live="polite">
-                <div><dt>Subtotal</dt><dd id="calc-subtotal">$ 0</dd></div>
+                <div><dt>Precio</dt><dd id="calc-subtotal">$ 0</dd></div>
                 <div><dt>Descuento</dt><dd id="calc-discount">$ 0</dd></div>
                 <div class="is-total"><dt>Precio final</dt><dd id="calc-final">$ 0</dd></div>
-                <div><dt>Costo total</dt><dd id="calc-cost-total">$ 0</dd></div>
-                <div class="is-profit" id="calc-profit-row"><dt>Ganancia</dt><dd id="calc-profit">$ 0</dd></div>
-                <div id="calc-margin-row"><dt>Margen sobre precio final</dt><dd id="calc-margin">0%</dd></div>
               </dl>
-              <p class="calc-note">El margen se calcula como ganancia dividida por el precio final. Un descuento en porcentaje se aplica sobre el subtotal; un monto fijo se resta una sola vez del total.</p>
+              <p class="calc-note">El descuento se aplica sobre el precio. Si usás monto fijo, nunca descuenta más que el total.</p>
             </form>
           </section>
         </div>
@@ -670,7 +651,7 @@
 
 <script type="module" src="assets/admin.js?v=7"></script>
 <script type="module" src="assets/loyalty-admin.js?v=6"></script>
-<script type="module" src="assets/costs-admin.js?v=1"></script>
+<script type="module" src="assets/costs-admin.js?v=2"></script>
 <script type="module" src="assets/fx.js?v=5"></script>
 </body>
 </html>

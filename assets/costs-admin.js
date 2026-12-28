@@ -188,8 +188,7 @@ async function loadCosts() {
     const box = $('costs-load-error');
     if (box) box.hidden = true;
     renderCosts();
-    populateCalculatorServices();
-    updateCalculatorFromService();
+    runCalculator();
   } catch (error) {
     showLoadError(`No pudimos cargar los costos. ${error.message}`);
     console.warn('costs load', error.message);
@@ -305,8 +304,6 @@ async function onSavePricing(event) {
     const noteLine = form.querySelector('.cost-row__note');
     if (noteLine) noteLine.textContent = `Precio público actual: ${note}`;
     updateRowSummary(form);
-    populateCalculatorServices();
-    updateCalculatorFromService();
     toast(`Costos guardados. Precio público: ${note}.`);
   } catch (error) {
     toast(`No se pudo guardar: ${error.message}`);
@@ -316,69 +313,30 @@ async function onSavePricing(event) {
 }
 
 /* ------------------------------------------------------------------ */
-/* Calculadora de costos y descuentos                                  */
+/* Calculadora de descuentos                                           */
 /* ------------------------------------------------------------------ */
-
-function populateCalculatorServices() {
-  const select = $('calc-service');
-  if (!select) return;
-  const current = select.value;
-  select.innerHTML = `<option value="">Personalizado</option>` + services.map(service =>
-    `<option value="${esc(service.id)}">${esc(service.name)}${service.active ? '' : ' (inactivo)'}</option>`
-  ).join('');
-  if (current && services.some(service => service.id === current)) select.value = current;
-}
-
-function updateCalculatorFromService() {
-  const select = $('calc-service');
-  if (!select || !select.value) return;
-  const service = services.find(item => item.id === select.value);
-  if (!service) return;
-  const { price, cost } = getPricingForService(service);
-  const priceInput = $('calc-price');
-  const costInput = $('calc-cost');
-  if (priceInput) priceInput.value = String(price);
-  if (costInput) costInput.value = String(cost);
-  runCalculator();
-}
 
 function runCalculator() {
   const priceInput = $('calc-price');
-  const costInput = $('calc-cost');
-  const qtyInput = $('calc-qty');
   const typeInput = $('calc-discount-type');
   const discountInput = $('calc-discount-value');
-  if (!priceInput || !costInput || !qtyInput || !typeInput || !discountInput) return;
+  if (!priceInput || !typeInput || !discountInput) return;
 
   const price = Math.max(0, num(priceInput.value));
-  const cost = Math.max(0, num(costInput.value));
-  const qtyValue = num(qtyInput.value, 1);
-  const qty = qtyValue > 0 ? qtyValue : 1;
   const type = typeInput.value;
   const discountValue = Math.max(0, num(discountInput.value));
-  const subtotal = price * qty;
   const discount = type === 'percent'
-    ? subtotal * Math.min(100, discountValue) / 100
-    : Math.min(subtotal, discountValue);
-  const final = subtotal - discount;
-  const costTotal = cost * qty;
-  const profit = final - costTotal;
-  const margin = final > 0 ? (profit / final) * 100 : null;
+    ? price * Math.min(100, discountValue) / 100
+    : Math.min(price, discountValue);
+  const final = Math.max(0, price - discount);
 
   const set = (id, text) => {
     const node = $(id);
     if (node) node.textContent = text;
   };
-  set('calc-subtotal', moneyText(subtotal));
+  set('calc-subtotal', moneyText(price));
   set('calc-discount', moneyText(discount));
   set('calc-final', moneyText(final));
-  set('calc-cost-total', moneyText(costTotal));
-  set('calc-profit', moneyText(profit));
-  set('calc-margin', margin === null ? '—' : `${margin.toFixed(1)}%`);
-  const profitRow = $('calc-profit-row');
-  const marginRow = $('calc-margin-row');
-  if (profitRow) profitRow.classList.toggle('is-negative', profit < 0);
-  if (marginRow) marginRow.classList.toggle('is-negative', profit < 0);
 }
 
 /* ------------------------------------------------------------------ */
@@ -400,16 +358,8 @@ function wire() {
   const calculator = $('costs-calculator');
   if (calculator) {
     calculator.addEventListener('submit', event => event.preventDefault());
-    const onChange = event => {
-      if (event.target && event.target.id === 'calc-service') {
-        updateCalculatorFromService();
-        runCalculator();
-      } else {
-        runCalculator();
-      }
-    };
-    calculator.addEventListener('input', onChange);
-    calculator.addEventListener('change', onChange);
+    calculator.addEventListener('input', runCalculator);
+    calculator.addEventListener('change', runCalculator);
   }
 
   document.addEventListener('alubstech:panel-ready', loadCosts);

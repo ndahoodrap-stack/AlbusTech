@@ -9,8 +9,9 @@
 <link rel="icon" href="assets/logo.png" type="image/png">
 <link rel="preload" href="assets/fonts/archivo-var-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="assets/fonts/plexmono-400-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/logo.png" as="image">
 <link rel="stylesheet" href="assets/styles.css?v=4">
-<link rel="stylesheet" href="assets/index.css?v=7">
+<link rel="stylesheet" href="assets/index.css?v=8">
 <script>
   (function () {
     var root = document.documentElement;
@@ -81,12 +82,84 @@
   <div class="loader__field" aria-hidden="true">
     <span></span><span></span><span></span><span></span><span></span><span></span>
   </div>
+  <svg class="loader__circuit" viewBox="0 0 1440 900" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false">
+    <g class="loader__traces">
+      <path pathLength="1" style="--i:0" d="M-40 140H190L250 200H430L486 144H640"></path>
+      <path pathLength="1" style="--i:1" d="M96-20V170L166 240V420L108 498V700L164 756V920"></path>
+      <path pathLength="1" style="--i:2" d="M1480 112H1230L1168 174H980L922 116H790"></path>
+      <path pathLength="1" style="--i:3" d="M1480 348H1314L1258 292H1076L1018 350H890"></path>
+      <path pathLength="1" style="--i:4" d="M250 920V770L320 700H500L566 634H720"></path>
+      <path pathLength="1" style="--i:5" d="M1480 600H1310L1252 658V760L1190 822V920"></path>
+      <path pathLength="1" style="--i:6" d="M420 200V280L452 312H560"></path>
+      <path pathLength="1" style="--i:7" d="M1170 174V232L1132 270H1010"></path>
+      <path pathLength="1" style="--i:8" d="M590 650V560L640 510H790"></path>
+      <path pathLength="1" style="--i:9" d="M980 174H870L838 206H730"></path>
+      <path pathLength="1" style="--i:10" d="M320 700V620L280 580H150"></path>
+      <path pathLength="1" style="--i:11" d="M1080 350H1180L1220 390V474"></path>
+      <path pathLength="1" style="--i:12" d="M-30 500H110L158 548H300"></path>
+      <path pathLength="1" style="--i:13" d="M600 440H710L754 484H920"></path>
+    </g>
+    <g class="loader__nodes">
+      <circle style="--i:0" cx="250" cy="200" r="3.4"></circle>
+      <circle style="--i:1" cx="430" cy="200" r="3"></circle>
+      <circle style="--i:2" cx="1168" cy="174" r="3.4"></circle>
+      <circle style="--i:3" cx="1258" cy="292" r="3"></circle>
+      <circle style="--i:4" cx="566" cy="634" r="3.4"></circle>
+      <circle style="--i:5" cx="1252" cy="658" r="3"></circle>
+      <circle style="--i:6" cx="452" cy="312" r="3"></circle>
+      <circle style="--i:7" cx="1132" cy="270" r="3"></circle>
+      <circle style="--i:8" cx="640" cy="510" r="3"></circle>
+      <circle style="--i:9" cx="838" cy="206" r="3"></circle>
+      <circle style="--i:10" cx="280" cy="580" r="3"></circle>
+      <circle style="--i:11" cx="1220" cy="390" r="3"></circle>
+      <circle style="--i:12" cx="158" cy="548" r="3"></circle>
+      <circle style="--i:13" cx="754" cy="484" r="3"></circle>
+    </g>
+  </svg>
+
+  <span class="loader__corner loader__corner--tl" aria-hidden="true"></span>
+  <span class="loader__corner loader__corner--tr" aria-hidden="true"></span>
+  <span class="loader__corner loader__corner--bl" aria-hidden="true"></span>
+  <span class="loader__corner loader__corner--br" aria-hidden="true"></span>
+
+  <div class="loader__hud loader__hud--tl" aria-hidden="true">
+    <span class="loader__hud-kicker">AlbusTech / Taller</span>
+    <strong>Servicio técnico</strong>
+  </div>
+  <div class="loader__hud loader__hud--tr" aria-hidden="true">
+    <span class="loader__hud-kicker">Nodo 01</span>
+    <strong>Agenda online</strong>
+  </div>
+  <div class="loader__hud loader__hud--bl" aria-hidden="true">
+    <span class="loader__hud-dot"></span>
+    <span>Notebooks · PCs · Consolas</span>
+  </div>
+
   <div class="loader__core">
-    <div class="loader__chip"><img src="assets/logo.png" alt="" width="777" height="624" fetchpriority="high"></div>
-    <p class="loader__name">ALBUSTECH</p>
-    <p class="loader__meta">SERVICE NODE / ONLINE</p>
-    <div class="loader__track"><div class="loader__bar" id="loader-bar"></div></div>
-    <p class="loader__pct"><span id="loader-pct">0</span>%</p>
+    <div class="loader__emblem" aria-hidden="true">
+      <span class="loader__ring loader__ring--outer"></span>
+      <span class="loader__ring loader__ring--inner"></span>
+      <span class="loader__tick loader__tick--tl"></span>
+      <span class="loader__tick loader__tick--tr"></span>
+      <span class="loader__tick loader__tick--bl"></span>
+      <span class="loader__tick loader__tick--br"></span>
+      <div class="loader__chip"><img src="assets/logo.png" alt="" width="777" height="624" fetchpriority="high"></div>
+    </div>
+    <p class="loader__eyebrow">Servicio técnico · AlbusTech</p>
+    <p class="loader__name">ALBUS<span>TECH</span></p>
+    <p class="loader__meta">SYSTEM BOOT <i>/</i> SERVICE NODE ONLINE</p>
+    <div class="loader__console" aria-hidden="true">
+      <div class="loader__steps">
+        <span class="loader__step is-active" data-step="services"><i></i>Servicios</span>
+        <span class="loader__step" data-step="schedule"><i></i>Horarios</span>
+        <span class="loader__step" data-step="agenda"><i></i>Agenda</span>
+      </div>
+      <div class="loader__track"><div class="loader__bar" id="loader-bar"></div></div>
+      <div class="loader__readout">
+        <span id="loader-label">Inicializando terminal</span>
+        <span class="loader__pct"><span id="loader-pct">0</span>%</span>
+      </div>
+    </div>
     <p class="visually-hidden" id="loader-status" role="status" aria-live="polite">Cargando la agenda del taller</p>
   </div>
   <button class="loader__skip" id="loader-skip" type="button">Saltar</button>
@@ -435,7 +508,7 @@
   </form>
 </dialog>
 
-<script type="module" src="assets/app.js?v=15"></script>
+<script type="module" src="assets/app.js?v=16"></script>
 <script type="module" src="assets/fx.js?v=5"></script>
 <script type="module" src="assets/index-track.js?v=5"></script>
 </body>

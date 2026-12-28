@@ -137,7 +137,9 @@ class LoadingScreen {
     this.bar = document.getElementById('loader-bar');
     this.pct = document.getElementById('loader-pct');
     this.status = document.getElementById('loader-status');
+    this.label = document.getElementById('loader-label');
     this.skip = document.getElementById('loader-skip');
+    this.steps = this.root ? Array.from(this.root.querySelectorAll('.loader__step')) : [];
     this.reduced = !motionOn();
     this.value = 0;
     this.finished = false;
@@ -150,6 +152,7 @@ class LoadingScreen {
       if (this.skip && !this.finished) this.skip.classList.add('is-visible');
     }, this.reduced ? 450 : 1050);
 
+    this.paintSteps();
     this.start();
   }
 
@@ -157,18 +160,34 @@ class LoadingScreen {
     this.value = Math.max(this.value, Math.min(100, Math.round(value)));
     if (this.bar) this.bar.style.width = `${this.value}%`;
     if (this.pct) this.pct.textContent = String(this.value);
-    if (text && this.status) this.status.textContent = text;
+    if (text) {
+      if (this.label) this.label.textContent = text;
+      if (this.status) this.status.textContent = text;
+    }
+    this.paintSteps();
+  }
+
+  paintSteps() {
+    if (!this.steps.length) return;
+    const complete = this.value >= 100;
+    const activeIndex = complete ? -1 : Math.min(this.steps.length - 1, Math.floor(this.value / 34));
+    this.steps.forEach((step, index) => {
+      step.classList.toggle('is-done', complete || index < activeIndex);
+      step.classList.toggle('is-active', index === activeIndex);
+    });
   }
 
   start() {
     if (this.reduced) {
-      this.set(24);
+      this.set(24, 'Preparando la agenda');
       return;
     }
-    this.set(6);
+    this.set(6, 'Inicializando terminal');
     this.timer = setInterval(() => {
       if (this.value >= 84) return;
-      this.set(this.value + Math.max(2, (88 - this.value) * 0.18));
+      const next = this.value + Math.max(2, (88 - this.value) * 0.18);
+      const text = next < 36 ? 'Inicializando terminal' : next < 70 ? 'Cargando horarios' : 'Armando la agenda';
+      this.set(next, text);
     }, 110);
   }
 
