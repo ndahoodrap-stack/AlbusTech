@@ -1989,6 +1989,129 @@ html[data-motion="reduced"] .admin-body .reveal { opacity: 1; translate: none; }
 .admin-body .loyalty-service .field { margin-bottom: 0; }
 .admin-body .loyalty-service .field input { min-height: 42px; }
 
+/* Historial del cliente en admin ----------------------------------- */
+.admin-body .loyalty-history {
+  margin-top: .9rem;
+  padding-top: .85rem;
+  border-top: 1px dashed var(--line);
+}
+.admin-body .loyalty-history__head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: .75rem;
+  flex-wrap: wrap;
+  margin-bottom: .35rem;
+}
+.admin-body .loyalty-history__head .mono-label { margin: 0; color: var(--cyan-soft); }
+.admin-body .loyalty-history__head .mono-label:last-child { color: var(--ink-3); }
+.admin-body .loyalty-history__state {
+  margin: .2rem 0 .45rem;
+  font-size: .75rem;
+  line-height: 1.5;
+  color: var(--ink-3);
+}
+.admin-body .loyalty-history__state.is-error { color: var(--red); }
+.admin-body .loyalty-history__state[hidden] { display: none; }
+.admin-body .loyalty-history__list {
+  list-style: none;
+  display: grid;
+  gap: .45rem;
+  max-height: 340px;
+  margin: .35rem 0 0;
+  padding: 0 .15rem 0 0;
+  overflow: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--line-strong) transparent;
+}
+.admin-body .loyalty-history__list:empty { display: none; }
+.admin-body .loyalty-history__item {
+  padding: .55rem .65rem;
+  border: 1px solid var(--line);
+  border-left: 2px solid var(--line-strong);
+  background: color-mix(in srgb, var(--surface) 86%, transparent);
+}
+.admin-body .loyalty-history__item--stamp { border-left-color: var(--cyan); }
+.admin-body .loyalty-history__item--benefit { border-left-color: var(--ok); }
+.admin-body .loyalty-history__item--tier { border-left-color: var(--tier-violet); }
+.admin-body .loyalty-history__item--card { border-left-color: var(--ink-3); }
+.admin-body .loyalty-history__row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: .6rem;
+  flex-wrap: wrap;
+}
+.admin-body .loyalty-history__title { font-size: .8125rem; font-weight: 600; color: var(--ink); }
+.admin-body .loyalty-history__date {
+  font-family: var(--font-mono);
+  font-size: .55rem;
+  letter-spacing: .05em;
+  color: var(--ink-3);
+  white-space: nowrap;
+}
+.admin-body .loyalty-history__service {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: .3rem .45rem;
+  margin: .35rem 0 0;
+  font-size: .78rem;
+  line-height: 1.45;
+  color: var(--ink-2);
+}
+.admin-body .loyalty-history__service span {
+  font-family: var(--font-mono);
+  font-size: .55rem;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  color: var(--cyan-soft);
+}
+.admin-body .loyalty-history__service strong { font-weight: 600; color: var(--ink); overflow-wrap: anywhere; }
+.admin-body .loyalty-history__detail {
+  margin: .25rem 0 0;
+  font-size: .76rem;
+  line-height: 1.45;
+  color: var(--ink-3);
+}
+.admin-body .loyalty-history__meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .35rem;
+  margin-top: .4rem;
+}
+.admin-body .loyalty-history__chip {
+  display: inline-flex;
+  align-items: center;
+  padding: .2rem .45rem;
+  border: 1px solid var(--line-strong);
+  background: color-mix(in srgb, var(--paper) 55%, transparent);
+  font-family: var(--font-mono);
+  font-size: .56rem;
+  letter-spacing: .05em;
+  color: var(--ink-2);
+}
+.admin-body .loyalty-history__chip.is-amount {
+  border-color: color-mix(in srgb, var(--ok) 55%, var(--line));
+  background: color-mix(in srgb, var(--ok) 10%, transparent);
+  color: var(--ok);
+}
+.admin-body .loyalty-history__chip.is-negative {
+  border-color: color-mix(in srgb, var(--busy) 55%, var(--line));
+  color: var(--busy);
+}
+.admin-body .loyalty-history__chip.is-benefit {
+  border-color: color-mix(in srgb, var(--ok) 45%, var(--line));
+  color: var(--ok);
+}
+.admin-body .loyalty-history__after {
+  font-family: var(--font-mono);
+  font-size: .55rem;
+  letter-spacing: .05em;
+  color: var(--ink-3);
+}
+
 /* Costos y calculadora --------------------------------------------- */
 .admin-body .admin-split--costs { grid-template-columns: minmax(0, 1.15fr) minmax(0, .85fr); }
 .admin-body .costs-list { display: grid; gap: .65rem; margin-top: .85rem; }

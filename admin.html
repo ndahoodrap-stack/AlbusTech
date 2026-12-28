@@ -11,7 +11,7 @@
 <link rel="preload" href="assets/fonts/archivo-var-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="assets/fonts/plexmono-400-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="assets/styles.css?v=3">
-<link rel="stylesheet" href="assets/panel.css?v=5">
+<link rel="stylesheet" href="assets/panel.css?v=6">
 <script>
   (function () {
     var root = document.documentElement;
@@ -574,7 +574,7 @@
               </div>
               <div class="loyalty-service">
                 <p class="mono-label">Servicio y cobro del sello</p>
-                <p class="fine-note">Si sumás sellos, indicá qué servicio se realizó y cuánto se cobró. El cliente lo ve en el historial de su tarjeta.</p>
+                <p class="fine-note">Si sumás sellos, indicá qué servicio se realizó y cuánto se cobró. Queda registrado en el historial del cliente y en este panel.</p>
                 <div class="admin-form__row">
                   <div class="field">
                     <label for="ld-service">Servicio realizado</label>
@@ -586,6 +586,14 @@
                     <input id="ld-amount" type="number" min="0" step="0.01" inputmode="decimal" placeholder="0">
                   </div>
                 </div>
+              </div>
+              <div class="loyalty-history" id="ld-history" aria-labelledby="ld-history-title">
+                <div class="loyalty-history__head">
+                  <p class="mono-label" id="ld-history-title">Historial del cliente</p>
+                  <span class="mono-label" id="ld-history-count"></span>
+                </div>
+                <p class="loyalty-history__state" id="ld-history-state" role="status">Seleccioná un cliente para ver su historial.</p>
+                <ol class="loyalty-history__list" id="ld-history-list"></ol>
               </div>
               <div class="loyalty-detail__actions">
                 <button class="btn btn--small btn--primary" type="button" id="ld-save">Guardar cambios</button>
@@ -650,7 +658,7 @@
 <p class="toast" id="toast" role="status" aria-live="polite" hidden></p>
 
 <script type="module" src="assets/admin.js?v=7"></script>
-<script type="module" src="assets/loyalty-admin.js?v=6"></script>
+<script type="module" src="assets/loyalty-admin.js?v=7"></script>
 <script type="module" src="assets/costs-admin.js?v=2"></script>
 <script type="module" src="assets/fx.js?v=5"></script>
 </body>

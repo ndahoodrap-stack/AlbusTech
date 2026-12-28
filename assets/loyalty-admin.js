@@ -8,6 +8,8 @@ let clients = [];
 let tiers = [];
 let services = [];
 let selectedId = null;
+let history = [];
+let historySeq = 0;
 
 function readSession() {
   try {
@@ -148,6 +150,30 @@ function tierName(t) {
   return ({ gold: 'Dorado', green: 'Verde', violet: 'Violeta' })[t] || t;
 }
 
+const HISTORY_MONTHS = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
+
+function formatHistoryDate(value) {
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return '';
+  const day = String(date.getDate()).padStart(2, '0');
+  const month = HISTORY_MONTHS[date.getMonth()];
+  const hours = String(date.getHours()).padStart(2, '0');
+  const minutes = String(date.getMinutes()).padStart(2, '0');
+  return `${day} ${month} ${date.getFullYear()} · ${hours}:${minutes}`;
+}
+
+function formatHistoryAmount(value) {
+  const amount = Number(value);
+  if (!Number.isFinite(amount)) return '';
+  const hasCents = Math.abs(amount % 1) > 0.004;
+  return new Intl.NumberFormat('es-AR', {
+    style: 'currency',
+    currency: 'ARS',
+    minimumFractionDigits: hasCents ? 2 : 0,
+    maximumFractionDigits: hasCents ? 2 : 0
+  }).format(amount);
+}
+
 function selected() {
   return clients.find(c => c.id === selectedId) || null;
 }
@@ -194,6 +220,7 @@ async function loadLoyalty() {
     renderClients();
     renderDetail();
     renderTiersEditor();
+    await loadHistory(selectedId);
   } catch (error) {
     if (loadError) {
       loadError.textContent = `No pudimos cargar las tarjetas. ${error.message}`;
@@ -254,6 +281,7 @@ function renderDetail() {
   if (!c) {
     if (empty) empty.hidden = false;
     if (box) box.hidden = true;
+    resetHistoryState();
     return;
   }
   if (empty) empty.hidden = true;
@@ -368,6 +396,162 @@ function renderStamps(c) {
       hint.textContent = 'Tocá un sello para marcar hasta ahí.';
     }
   }
+}
+
+function resetHistoryState() {
+  history = [];
+  historySeq += 1;
+  const list = $('ld-history-list');
+  const state = $('ld-history-state');
+  const count = $('ld-history-count');
+  if (list) list.innerHTML = '';
+  if (count) count.textContent = '';
+  if (state) {
+    state.classList.remove('is-error');
+    state.textContent = 'Seleccioná un cliente para ver su historial.';
+    state.hidden = false;
+  }
+}
+
+async function loadHistory(clientId) {
+  const list = $('ld-history-list');
+  const state = $('ld-history-state');
+  const count = $('ld-history-count');
+  const seq = ++historySeq;
+
+  if (!clientId) {
+    resetHistoryState();
+    return;
+  }
+
+  history = [];
+  if (list) list.innerHTML = '';
+  if (count) count.textContent = 'Cargando';
+  if (state) {
+    state.classList.remove('is-error');
+    state.textContent = 'Cargando movimientos...';
+    state.hidden = false;
+  }
+
+  try {
+    const rows = await api(
+      `loyalty_history?client_id=eq.${encodeURIComponent(clientId)}&select=id,kind,title,detail,service_name,amount,stamps_delta,stamps_after,tier,created_at&order=created_at.desc,id.desc&limit=200`
+    );
+    if (seq !== historySeq || selectedId !== clientId) return;
+    history = Array.isArray(rows) ? rows : [];
+    renderHistory();
+  } catch (error) {
+    if (seq !== historySeq || selectedId !== clientId) return;
+    history = [];
+    if (list) list.innerHTML = '';
+    if (count) count.textContent = 'No disponible';
+    if (state) {
+      state.classList.add('is-error');
+      state.textContent = `No pudimos cargar el historial: ${error.message}`;
+      state.hidden = false;
+    }
+    console.warn('loyalty history', error.message);
+  }
+}
+
+function renderHistory() {
+  const list = $('ld-history-list');
+  const state = $('ld-history-state');
+  const count = $('ld-history-count');
+  if (!list || !state) return;
+  const entries = Array.isArray(history) ? history : [];
+  list.innerHTML = '';
+  state.classList.remove('is-error');
+
+  if (count) {
+    count.textContent = entries.length
+      ? `${String(entries.length).padStart(2, '0')} ${entries.length === 1 ? 'movimiento' : 'movimientos'}`
+      : 'Sin movimientos';
+  }
+  if (!entries.length) {
+    state.textContent = 'Este cliente todavía no tiene movimientos registrados.';
+    state.hidden = false;
+    return;
+  }
+  state.hidden = true;
+
+  const fragment = document.createDocumentFragment();
+  entries.forEach(entry => {
+    const kind = ['card', 'stamp', 'tier', 'benefit'].includes(entry.kind) ? entry.kind : 'stamp';
+    const item = document.createElement('li');
+    item.className = `loyalty-history__item loyalty-history__item--${kind}`;
+
+    const head = document.createElement('div');
+    head.className = 'loyalty-history__row';
+    const title = document.createElement('strong');
+    title.className = 'loyalty-history__title';
+    title.textContent = entry.title || 'Movimiento';
+    const time = document.createElement('time');
+    time.className = 'loyalty-history__date mono';
+    time.dateTime = entry.created_at || '';
+    time.textContent = formatHistoryDate(entry.created_at);
+    head.append(title, time);
+    item.appendChild(head);
+
+    if (entry.service_name) {
+      const service = document.createElement('p');
+      service.className = 'loyalty-history__service';
+      const label = document.createElement('span');
+      label.textContent = 'Servicio';
+      const value = document.createElement('strong');
+      value.textContent = entry.service_name;
+      service.append(label, value);
+      item.appendChild(service);
+    }
+
+    if (entry.detail) {
+      const detail = document.createElement('p');
+      detail.className = 'loyalty-history__detail';
+      detail.textContent = entry.detail;
+      item.appendChild(detail);
+    }
+
+    const meta = document.createElement('div');
+    meta.className = 'loyalty-history__meta';
+    if (entry.amount !== null && entry.amount !== undefined && entry.amount !== '') {
+      const amountValue = Number(entry.amount);
+      if (Number.isFinite(amountValue)) {
+        const chip = document.createElement('span');
+        chip.className = 'loyalty-history__chip is-amount';
+        chip.textContent = `Cobrado ${formatHistoryAmount(amountValue)}`;
+        meta.appendChild(chip);
+      }
+    }
+    const delta = Number(entry.stamps_delta) || 0;
+    if (delta !== 0) {
+      const chip = document.createElement('span');
+      chip.className = 'loyalty-history__chip' + (delta < 0 ? ' is-negative' : '');
+      const amount = Math.abs(delta);
+      chip.textContent = `${delta > 0 ? '+' : '-'}${amount} ${amount === 1 ? 'sello' : 'sellos'}`;
+      meta.appendChild(chip);
+    }
+    if (kind === 'benefit') {
+      const chip = document.createElement('span');
+      chip.className = 'loyalty-history__chip is-benefit';
+      chip.textContent = 'Beneficio';
+      meta.appendChild(chip);
+    }
+    if (kind === 'tier' && entry.tier) {
+      const chip = document.createElement('span');
+      chip.className = 'loyalty-history__chip';
+      chip.textContent = `Nivel ${tierName(entry.tier)}`;
+      meta.appendChild(chip);
+    }
+    if (kind !== 'card' && entry.stamps_after !== null && entry.stamps_after !== undefined) {
+      const after = document.createElement('span');
+      after.className = 'loyalty-history__after mono';
+      after.textContent = `${Number(entry.stamps_after)} / 8 sellos`;
+      meta.appendChild(after);
+    }
+    if (meta.childElementCount) item.appendChild(meta);
+    fragment.appendChild(item);
+  });
+  list.appendChild(fragment);
 }
 
 async function saveDetail() {
@@ -613,6 +797,7 @@ function wire() {
       if (amountInput) amountInput.value = '';
       renderClients();
       renderDetail();
+      loadHistory(selectedId);
       const selectedButton = clientList.querySelector(`[data-sel="${selectedId}"]`);
       if (selectedButton) selectedButton.focus({ preventScroll: true });
     });
