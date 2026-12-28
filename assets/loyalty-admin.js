@@ -6,6 +6,7 @@ const $ = (id) => document.getElementById(id);
 
 let clients = [];
 let tiers = [];
+let services = [];
 let selectedId = null;
 
 function readSession() {
@@ -176,14 +177,20 @@ function askConfirm(title, message, confirmLabel = 'Confirmar') {
 async function loadLoyalty() {
   const loadError = $('loyalty-load-error');
   try {
-    const [loadedClients, loadedTiers] = await Promise.all([
+    const [loadedClients, loadedTiers, loadedServices] = await Promise.all([
       api('loyalty_clients?select=id,name,username,tier,stamps,active,created_at&order=created_at.desc'),
-      api('loyalty_tiers?select=tier,name,discounts&order=tier.asc')
+      api('loyalty_tiers?select=tier,name,discounts&order=tier.asc'),
+      api('services?select=id,name,active&order=sort_order.asc')
     ]);
-    clients = Array.isArray(loadedClients) ? loadedClients : [];
+    clients = (Array.isArray(loadedClients) ? loadedClients : []).map(item => ({
+      ...item,
+      _saved_stamps: Number(item.stamps) || 0
+    }));
     tiers = Array.isArray(loadedTiers) ? loadedTiers : [];
+    services = Array.isArray(loadedServices) ? loadedServices : [];
     if (loadError) loadError.hidden = true;
     if (selectedId && !clients.find(item => item.id === selectedId)) selectedId = null;
+    renderServiceOptions();
     renderClients();
     renderDetail();
     renderTiersEditor();
@@ -194,6 +201,12 @@ async function loadLoyalty() {
     }
     console.warn('loyalty load', error.message);
   }
+}
+
+function renderServiceOptions() {
+  const list = $('ld-service-options');
+  if (!list) return;
+  list.innerHTML = services.map(service => `<option value="${esc(service.name)}"></option>`).join('');
 }
 
 function renderClients() {
@@ -363,15 +376,49 @@ async function saveDetail() {
   showErr('loyalty-detail-error', '');
   const tierInput = $('ld-tier');
   if (tierInput) c.tier = tierInput.value || c.tier;
+
+  const increased = Number(c.stamps) > Number(c._saved_stamps ?? c.stamps);
+  const serviceInput = $('ld-service');
+  const amountInput = $('ld-amount');
+  let serviceName = null;
+  let amount = null;
+  if (increased) {
+    serviceName = serviceInput ? serviceInput.value.trim() : '';
+    const amountRaw = amountInput ? amountInput.value.trim() : '';
+    if (!serviceName) {
+      showErr('loyalty-detail-error', 'Indicá qué servicio se realizó para este sello.');
+      if (serviceInput) serviceInput.focus();
+      return;
+    }
+    if (amountRaw === '') {
+      showErr('loyalty-detail-error', 'Indicá cuánto se le cobró al cliente por este servicio.');
+      if (amountInput) amountInput.focus();
+      return;
+    }
+    amount = Number(amountRaw.replace(',', '.'));
+    if (!Number.isFinite(amount) || amount < 0) {
+      showErr('loyalty-detail-error', 'El monto cobrado tiene que ser un número mayor o igual a 0.');
+      if (amountInput) amountInput.focus();
+      return;
+    }
+  }
+
   const button = $('ld-save');
   if (button) { button.disabled = true; button.textContent = 'Guardando'; }
   try {
-    await api(`loyalty_clients?id=eq.${escape(c.id)}`, {
-      method: 'PATCH',
-      prefer: 'return=minimal',
-      body: { tier: c.tier, stamps: c.stamps }
+    await api('rpc/save_loyalty_card', {
+      method: 'POST',
+      body: {
+        p_client_id: c.id,
+        p_tier: c.tier,
+        p_stamps: c.stamps,
+        p_service: serviceName,
+        p_amount: amount
+      }
     });
-    toast('Tarjeta guardada.');
+    if (serviceInput) serviceInput.value = '';
+    if (amountInput) amountInput.value = '';
+    toast(increased ? 'Tarjeta guardada con el servicio y el cobro.' : 'Tarjeta guardada.');
     await loadLoyalty();
   } catch (error) {
     showErr('loyalty-detail-error', error.message);
@@ -560,6 +607,10 @@ function wire() {
       const button = event.target.closest('[data-sel]');
       if (!button) return;
       selectedId = button.dataset.sel;
+      const serviceInput = $('ld-service');
+      const amountInput = $('ld-amount');
+      if (serviceInput) serviceInput.value = '';
+      if (amountInput) amountInput.value = '';
       renderClients();
       renderDetail();
       const selectedButton = clientList.querySelector(`[data-sel="${selectedId}"]`);

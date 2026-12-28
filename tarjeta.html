@@ -8,7 +8,7 @@
 <meta name="theme-color" content="#05070B">
 <link rel="icon" href="assets/logo.png" type="image/png">
 <link rel="stylesheet" href="assets/styles.css?v=3">
-<link rel="stylesheet" href="assets/panel.css?v=3">
+<link rel="stylesheet" href="assets/panel.css?v=4">
 <script>
   (function () {
     var root = document.documentElement;
@@ -273,6 +273,15 @@
     text-transform:uppercase;color:var(--ink-3);white-space:nowrap;
   }
   .history-item__detail{margin:.22rem 0 0;color:var(--ink-2);font-size:.82rem;line-height:1.5}
+  .history-item__service{
+    display:flex;align-items:baseline;flex-wrap:wrap;gap:.4rem;
+    margin:.35rem 0 0;color:var(--ink);font-size:.84rem;line-height:1.45;
+  }
+  .history-item__service span{
+    font-family:'IBM Plex Mono',monospace;font-size:.55rem;letter-spacing:.09em;
+    text-transform:uppercase;color:var(--ink-3);
+  }
+  .history-item__service strong{font-weight:600;overflow-wrap:anywhere}
   .history-item__meta{display:flex;align-items:center;flex-wrap:wrap;gap:.45rem;margin-top:.55rem}
   .history-chip{
     display:inline-flex;align-items:center;min-height:24px;padding:.12rem .5rem;
@@ -286,6 +295,10 @@
     background:color-mix(in srgb, var(--busy) 10%, transparent);color:var(--busy);
   }
   .history-chip--benefit{
+    border-color:color-mix(in srgb, var(--ok) 55%, transparent);
+    background:color-mix(in srgb, var(--ok) 12%, transparent);color:var(--ok);
+  }
+  .history-chip--amount{
     border-color:color-mix(in srgb, var(--ok) 55%, transparent);
     background:color-mix(in srgb, var(--ok) 12%, transparent);color:var(--ok);
   }
@@ -704,7 +717,7 @@
   </div>
 </main>
 
-<script type="module" src="assets/loyalty-client.js?v=8"></script>
+<script type="module" src="assets/loyalty-client.js?v=9"></script>
 <script type="module" src="assets/loyalty-scroll.js?v=1"></script>
 <script type="module" src="assets/fx.js?v=5"></script>
 </body>

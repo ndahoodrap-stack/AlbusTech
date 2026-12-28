@@ -141,6 +141,18 @@ function tierShort(tier) {
   return ({ gold: 'Dorado', green: 'Verde', violet: 'Violeta' })[tier] || tier || '';
 }
 
+function formatHistoryAmount(value) {
+  const amount = Number(value);
+  if (!Number.isFinite(amount)) return '';
+  const hasCents = Math.abs(amount % 1) > 0.004;
+  return new Intl.NumberFormat('es-AR', {
+    style: 'currency',
+    currency: 'ARS',
+    minimumFractionDigits: hasCents ? 2 : 0,
+    maximumFractionDigits: hasCents ? 2 : 0
+  }).format(amount);
+}
+
 function renderHistory(entries) {
   if (!dom.historyList || !dom.historyState) return;
   const list = Array.isArray(entries) ? entries : [];
@@ -184,6 +196,17 @@ function renderHistory(entries) {
     head.append(title, time);
     body.appendChild(head);
 
+    if (entry.service_name) {
+      const service = document.createElement('p');
+      service.className = 'history-item__service';
+      const label = document.createElement('span');
+      label.textContent = 'Servicio';
+      const value = document.createElement('strong');
+      value.textContent = entry.service_name;
+      service.append(label, value);
+      body.appendChild(service);
+    }
+
     if (entry.detail) {
       const detail = document.createElement('p');
       detail.className = 'history-item__detail';
@@ -200,6 +223,15 @@ function renderHistory(entries) {
       const amount = Math.abs(delta);
       chip.textContent = `${delta > 0 ? '+' : '-'}${amount} ${amount === 1 ? 'sello' : 'sellos'}`;
       meta.appendChild(chip);
+    }
+    if (entry.amount !== null && entry.amount !== undefined && entry.amount !== '') {
+      const amountValue = Number(entry.amount);
+      if (Number.isFinite(amountValue)) {
+        const chip = document.createElement('span');
+        chip.className = 'history-chip history-chip--amount';
+        chip.textContent = `Cobrado ${formatHistoryAmount(amountValue)}`;
+        meta.appendChild(chip);
+      }
     }
     if (kind === 'benefit') {
       const chip = document.createElement('span');

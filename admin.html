@@ -11,7 +11,7 @@
 <link rel="preload" href="assets/fonts/archivo-var-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="assets/fonts/plexmono-400-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="assets/styles.css?v=3">
-<link rel="stylesheet" href="assets/panel.css?v=3">
+<link rel="stylesheet" href="assets/panel.css?v=4">
 <script>
   (function () {
     var root = document.documentElement;
@@ -188,6 +188,10 @@
           <svg class="tab__icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L4 17l3 3 5.3-5.3a4 4 0 0 0 5.4-5.4l-2.6 2.6-2.4-.6-.6-2.4 2.6-2.6z"></path></svg>
           Servicios
         </button>
+        <button class="tab" role="tab" id="tab-costs" aria-controls="panel-costs" aria-selected="false" tabindex="-1" hidden>
+          <svg class="tab__icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="8.5"></circle><path d="M12 7v10M14.6 9.4c-.4-.8-1.3-1.3-2.5-1.3-1.5 0-2.6.8-2.6 1.8s.9 1.5 2.5 1.8 2.6.8 2.6 1.8-.9 1.8-2.6 1.8c-1.2 0-2.2-.5-2.6-1.3"></path></svg>
+          Costos
+        </button>
         <button class="tab" role="tab" id="tab-hours" aria-controls="panel-hours" aria-selected="false" tabindex="-1">
           <svg class="tab__icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="8.5"></circle><path d="M12 7.5V12l3 2"></path></svg>
           Horarios
@@ -342,6 +346,94 @@
             <button class="btn btn--small" type="button" id="services-retry">Reintentar</button>
           </p>
         </section>
+      </div>
+
+      <div role="tabpanel" id="panel-costs" aria-labelledby="tab-costs" tabindex="0" hidden>
+        <div class="admin-split admin-split--costs">
+          <section class="panel admin-section reveal" aria-labelledby="costs-prices-title">
+            <span class="reg reg--tl" aria-hidden="true"></span>
+            <span class="reg reg--br" aria-hidden="true"></span>
+            <header class="admin-section__head">
+              <div class="admin-section__title">
+                <span class="admin-section__icon" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" focusable="false"><circle cx="12" cy="12" r="8.5"></circle><path d="M12 7v10M14.6 9.4c-.4-.8-1.3-1.3-2.5-1.3-1.5 0-2.6.8-2.6 1.8s.9 1.5 2.5 1.8 2.6.8 2.6 1.8-.9 1.8-2.6 1.8c-1.2 0-2.2-.5-2.6-1.3"></path></svg>
+                </span>
+                <div>
+                  <p class="mono-label">Costos internos · solo administración</p>
+                  <h2 id="costs-prices-title">Precios y costos por servicio</h2>
+                </div>
+              </div>
+            </header>
+            <p class="admin-section__intro">Cargá cuánto te cuesta cada servicio y a qué precio se ofrece. Si cargás un precio mayor a cero, también se actualiza la nota de precio pública del servicio en la agenda.</p>
+            <p class="inline-error" id="costs-load-error" role="alert" hidden>
+              <span id="costs-load-error-text">No pudimos cargar los costos.</span>
+              <button class="btn btn--small" type="button" id="costs-retry">Reintentar</button>
+            </p>
+            <div id="costs-services-list" class="costs-list"></div>
+            <p class="fine-note" id="costs-services-empty" hidden>No hay servicios cargados para asignar precios.</p>
+          </section>
+
+          <section class="panel admin-section reveal" aria-labelledby="costs-calc-title">
+            <span class="reg reg--tl" aria-hidden="true"></span>
+            <span class="reg reg--br" aria-hidden="true"></span>
+            <header class="admin-section__head">
+              <div class="admin-section__title">
+                <span class="admin-section__icon" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" focusable="false"><rect x="4" y="3" width="16" height="18" rx="2"></rect><path d="M8 7h8M8 11h2M12 11h2M16 11h.01M8 15h2M12 15h2M16 15h.01M8 19h6"></path></svg>
+                </span>
+                <div>
+                  <p class="mono-label">Simulador de precios</p>
+                  <h2 id="costs-calc-title">Calcular costos y descuentos</h2>
+                </div>
+              </div>
+            </header>
+            <p class="admin-section__intro">Elegí un servicio de la lista o cargá los valores a mano. El descuento puede ser un porcentaje o un monto fijo sobre el total.</p>
+            <form id="costs-calculator" class="admin-form costs-calculator" novalidate>
+              <div class="field">
+                <label for="calc-service">Servicio</label>
+                <select id="calc-service">
+                  <option value="">Personalizado</option>
+                </select>
+              </div>
+              <div class="admin-form__row">
+                <div class="field">
+                  <label for="calc-price">Precio unitario ($)</label>
+                  <input id="calc-price" type="number" min="0" step="0.01" inputmode="decimal" value="0">
+                </div>
+                <div class="field">
+                  <label for="calc-cost">Costo unitario ($)</label>
+                  <input id="calc-cost" type="number" min="0" step="0.01" inputmode="decimal" value="0">
+                </div>
+              </div>
+              <div class="admin-form__row">
+                <div class="field">
+                  <label for="calc-qty">Cantidad</label>
+                  <input id="calc-qty" type="number" min="1" step="1" inputmode="numeric" value="1">
+                </div>
+                <div class="field">
+                  <label for="calc-discount-type">Tipo de descuento</label>
+                  <select id="calc-discount-type">
+                    <option value="percent">Porcentaje (%)</option>
+                    <option value="fixed">Monto fijo ($)</option>
+                  </select>
+                </div>
+              </div>
+              <div class="field">
+                <label for="calc-discount-value">Valor del descuento</label>
+                <input id="calc-discount-value" type="number" min="0" step="0.01" inputmode="decimal" value="0">
+              </div>
+              <dl class="calc-breakdown" id="calc-result" aria-live="polite">
+                <div><dt>Subtotal</dt><dd id="calc-subtotal">$ 0</dd></div>
+                <div><dt>Descuento</dt><dd id="calc-discount">$ 0</dd></div>
+                <div class="is-total"><dt>Precio final</dt><dd id="calc-final">$ 0</dd></div>
+                <div><dt>Costo total</dt><dd id="calc-cost-total">$ 0</dd></div>
+                <div class="is-profit" id="calc-profit-row"><dt>Ganancia</dt><dd id="calc-profit">$ 0</dd></div>
+                <div id="calc-margin-row"><dt>Margen sobre precio final</dt><dd id="calc-margin">0%</dd></div>
+              </dl>
+              <p class="calc-note">El margen se calcula como ganancia dividida por el precio final. Un descuento en porcentaje se aplica sobre el subtotal; un monto fijo se resta una sola vez del total.</p>
+            </form>
+          </section>
+        </div>
       </div>
 
       <div role="tabpanel" id="panel-hours" aria-labelledby="tab-hours" tabindex="0" hidden>
@@ -499,6 +591,21 @@
                   <span class="fine-note" id="ld-stamp-hint">Tocá un sello para marcar hasta ahí.</span>
                 </div>
               </div>
+              <div class="loyalty-service">
+                <p class="mono-label">Servicio y cobro del sello</p>
+                <p class="fine-note">Si sumás sellos, indicá qué servicio se realizó y cuánto se cobró. El cliente lo ve en el historial de su tarjeta.</p>
+                <div class="admin-form__row">
+                  <div class="field">
+                    <label for="ld-service">Servicio realizado</label>
+                    <input id="ld-service" type="text" list="ld-service-options" maxlength="80" placeholder="Ej: Cambio de pantalla" autocomplete="off">
+                    <datalist id="ld-service-options"></datalist>
+                  </div>
+                  <div class="field">
+                    <label for="ld-amount">Monto cobrado ($)</label>
+                    <input id="ld-amount" type="number" min="0" step="0.01" inputmode="decimal" placeholder="0">
+                  </div>
+                </div>
+              </div>
               <div class="loyalty-detail__actions">
                 <button class="btn btn--small btn--primary" type="button" id="ld-save">Guardar cambios</button>
                 <button class="btn btn--small btn--row" type="button" id="ld-delete">Eliminar cliente</button>
@@ -561,8 +668,9 @@
 
 <p class="toast" id="toast" role="status" aria-live="polite" hidden></p>
 
-<script type="module" src="assets/admin.js?v=6"></script>
-<script type="module" src="assets/loyalty-admin.js?v=5"></script>
+<script type="module" src="assets/admin.js?v=7"></script>
+<script type="module" src="assets/loyalty-admin.js?v=6"></script>
+<script type="module" src="assets/costs-admin.js?v=1"></script>
 <script type="module" src="assets/fx.js?v=5"></script>
 </body>
 </html>

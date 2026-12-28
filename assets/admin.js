@@ -202,8 +202,8 @@ function cacheDom() {
     'login-error', 'toggle-pass', 'logout-btn', 'theme-toggle', 'refresh-btn', 'updated-note',
     'session-note', 'panel-title', 'stat-pending', 'stat-pending-note', 'stat-today', 'stat-today-note',
     'stat-next', 'stat-next-note', 'stat-upcoming', 'stat-upcoming-note', 'live-clock',
-    'tab-bookings', 'tab-agenda', 'tab-services', 'tab-hours', 'tab-loyalty', 'tab-count',
-    'panel-bookings', 'panel-agenda', 'panel-services', 'panel-hours', 'panel-loyalty',
+    'tab-bookings', 'tab-agenda', 'tab-services', 'tab-costs', 'tab-hours', 'tab-loyalty', 'tab-count',
+    'panel-bookings', 'panel-agenda', 'panel-services', 'panel-costs', 'panel-hours', 'panel-loyalty',
     'filter-status', 'filter-range', 'filter-search', 'bookings-count', 'bookings-list',
     'bookings-empty', 'bookings-empty-title', 'bookings-empty-text', 'bookings-error', 'bookings-retry',
     'closures-list', 'closures-empty', 'closure-form', 'closure-day', 'closure-reason', 'closure-error',
@@ -283,6 +283,15 @@ function wireInterface() {
     dom.servicesList.addEventListener('submit', onSaveService);
     dom.servicesList.addEventListener('input', onServiceInput);
   }
+  document.addEventListener('alubstech:service-price-updated', event => {
+    const detail = event.detail || {};
+    const service = state.services.find(item => item.id === detail.id);
+    if (service && detail.priceNote) service.price_note = detail.priceNote;
+    if (dom.servicesList && detail.id && detail.priceNote) {
+      const input = dom.servicesList.querySelector(`.service-editor[data-id="${detail.id}"] [name="price"]`);
+      if (input) input.value = detail.priceNote;
+    }
+  });
   if (dom.hoursForm) {
     dom.hoursForm.addEventListener('submit', onSaveHours);
     dom.hoursForm.addEventListener('input', onHoursInput);
@@ -337,6 +346,7 @@ function showLogin(message) {
   if (dom.loginView) dom.loginView.hidden = false;
   if (dom.panelView) dom.panelView.hidden = true;
   if (dom.logoutBtn) dom.logoutBtn.hidden = true;
+  if (dom.tabCosts) dom.tabCosts.hidden = true;
   if (message) showError(dom.loginError, message);
   else hide(dom.loginError);
   document.title = 'Panel del taller | AlbusTech';
@@ -347,6 +357,7 @@ function showPanel() {
   if (dom.loginView) dom.loginView.hidden = true;
   if (dom.panelView) dom.panelView.hidden = false;
   if (dom.logoutBtn) dom.logoutBtn.hidden = false;
+  if (dom.tabCosts) dom.tabCosts.hidden = false;
   if (dom.sessionNote) {
     dom.sessionNote.textContent = session && session.email
       ? `Sesión iniciada como ${session.email}.`

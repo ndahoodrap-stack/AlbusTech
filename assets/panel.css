@@ -120,8 +120,10 @@ html[data-theme="dark"] body.admin-body::after {
 
 .admin-body > .site-header { z-index: 60; }
 .admin-body > .admin-main,
-.admin-body > .site-footer,
-.admin-body > .skip-link { position: relative; z-index: 1; }
+.admin-body > .site-footer { position: relative; z-index: 1; }
+/* El enlace "Saltar al contenido" conserva position: fixed de styles.css:
+   con position: relative vuelve a ser inline, ignora translate y queda visible. */
+.admin-body > .skip-link { display: inline-block; }
 
 /* ------------------------------------------------------------------ */
 /* Fondo de circuitos + animación breve                                */
@@ -1974,4 +1976,101 @@ html[data-motion="reduced"] .admin-body .reveal { opacity: 1; translate: none; }
   .admin-body .stamp-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .admin-body .slot-config__control { width: 100%; }
   .admin-body .slot-config select { flex: 1; min-width: 0; }
+}
+
+/* Servicio y monto del sello --------------------------------------- */
+.admin-body .loyalty-service {
+  margin-top: .9rem;
+  padding-top: .85rem;
+  border-top: 1px dashed var(--line);
+}
+.admin-body .loyalty-service .mono-label { margin-bottom: .25rem; color: var(--cyan-soft); }
+.admin-body .loyalty-service > .fine-note { margin: 0 0 .65rem; font-size: .75rem; line-height: 1.5; }
+.admin-body .loyalty-service .field { margin-bottom: 0; }
+.admin-body .loyalty-service .field input { min-height: 42px; }
+
+/* Costos y calculadora --------------------------------------------- */
+.admin-body .admin-split--costs { grid-template-columns: minmax(0, 1.15fr) minmax(0, .85fr); }
+.admin-body .costs-list { display: grid; gap: .65rem; margin-top: .85rem; }
+.admin-body .cost-row {
+  padding: .8rem .85rem;
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--line-strong);
+  background:
+    linear-gradient(160deg, color-mix(in srgb, var(--surface) 94%, var(--cyan) 6%), var(--surface)),
+    var(--surface);
+  clip-path: polygon(0 0, calc(100% - 10px) 0, 100% 10px, 100% 100%, 0 100%);
+}
+.admin-body .cost-row__head { display: flex; align-items: flex-start; justify-content: space-between; gap: .75rem; flex-wrap: wrap; }
+.admin-body .cost-row__title { min-width: 0; }
+.admin-body .cost-row__title strong { display: block; font-size: .9rem; font-weight: 600; color: var(--ink); }
+.admin-body .cost-row__title span {
+  display: block;
+  margin-top: .15rem;
+  font-family: var(--font-mono);
+  font-size: .58rem;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  color: var(--ink-3);
+}
+.admin-body .cost-row__grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) minmax(96px, .8fr);
+  align-items: end;
+  gap: .6rem;
+  margin-top: .65rem;
+  padding-top: .65rem;
+  border-top: 1px dashed var(--line);
+}
+.admin-body .cost-row__grid .field { margin: 0; }
+.admin-body .cost-row__grid .field input { min-height: 40px; font-family: var(--font-mono); font-size: .85rem; }
+.admin-body .cost-row__summary { display: flex; flex-direction: column; gap: .1rem; padding: .25rem 0; }
+.admin-body .cost-row__summary strong { font-family: var(--font-mono); font-size: .82rem; font-weight: 600; color: var(--ok); }
+.admin-body .cost-row__summary.is-negative strong { color: var(--busy); }
+.admin-body .cost-row__summary span:last-child { font-family: var(--font-mono); font-size: .58rem; letter-spacing: .05em; color: var(--ink-3); }
+.admin-body .cost-row__save { min-width: 90px; }
+.admin-body .cost-row__note { margin: .45rem 0 0; font-family: var(--font-mono); font-size: .58rem; color: var(--ink-3); }
+
+.admin-body .costs-calculator { border-top: 0; padding-top: 0; }
+.admin-body .costs-calculator .field { margin-bottom: .75rem; }
+.admin-body .costs-calculator .field select { min-height: 42px; }
+.admin-body .costs-calculator input[type="number"] { font-family: var(--font-mono); }
+.admin-body .calc-breakdown {
+  display: grid;
+  gap: .4rem;
+  margin: .9rem 0 0;
+  padding-left: 0;
+  list-style: none;
+  padding: .8rem .85rem;
+  border: 1px solid var(--line-strong);
+  background: color-mix(in srgb, var(--paper) 55%, transparent);
+}
+.admin-body .calc-breakdown > div {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: .75rem;
+  padding-bottom: .35rem;
+  border-bottom: 1px dashed var(--line);
+}
+.admin-body .calc-breakdown > div:last-child { border-bottom: 0; padding-bottom: 0; }
+.admin-body .calc-breakdown dt {
+  font-family: var(--font-mono);
+  font-size: .6rem;
+  letter-spacing: .09em;
+  text-transform: uppercase;
+  color: var(--ink-3);
+}
+.admin-body .calc-breakdown dd { margin: 0; font-family: var(--font-mono); font-size: .82rem; color: var(--ink); }
+.admin-body .calc-breakdown .is-total dd { color: var(--cyan-soft); font-size: .95rem; }
+.admin-body .calc-breakdown .is-profit dd { color: var(--ok); }
+.admin-body .calc-breakdown .is-negative dd { color: var(--busy); }
+.admin-body .calc-note { margin: .65rem 0 0; font-size: .72rem; line-height: 1.5; color: var(--ink-3); }
+
+@media (max-width: 1020px) {
+  .admin-body .admin-split--costs { grid-template-columns: 1fr; }
+}
+@media (max-width: 600px) {
+  .admin-body .cost-row__grid { grid-template-columns: 1fr; }
+  .admin-body .cost-row__save { justify-self: start; }
 }
