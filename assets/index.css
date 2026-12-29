@@ -1457,7 +1457,7 @@ dialog.unified-login .booking-modal__top .eyebrow { margin-bottom: 0; }
   flex: none;
   cursor: pointer;
 }
-.booking-dialog .fine-note { display: block; margin-top: .6rem; font-size: .6875rem; }
+.booking-dialog p.fine-note { display: block; margin-top: .6rem; font-size: .6875rem; }
 .booking-dialog .success { margin: 0; padding: 0; border: 0; }
 .booking-dialog .success h4 { font-size: 1.15rem; text-transform: uppercase; }
 .booking-dialog .success__actions .btn { width: auto; }

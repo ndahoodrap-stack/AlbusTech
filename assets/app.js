@@ -25,6 +25,7 @@ const monthCache = new Map();
 let calendarToken = 0;
 let slotsToken = 0;
 let loader = null;
+let bookingSubmitting = false;
 
 /* ------------------------------------------------------------------ */
 /* Red                                                                 */
@@ -902,8 +903,6 @@ function selectSlot(time) {
 /* ------------------------------------------------------------------ */
 /* Modal de reserva                                                    */
 /* ------------------------------------------------------------------ */
-
-let bookingSubmitting = false;
 
 function bookingFields() {
   return [

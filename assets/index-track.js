@@ -2,7 +2,8 @@ const rail = document.getElementById('page-rail');
 
 if (rail) {
   const stages = Array.from(rail.querySelectorAll('.stage'));
-  const numbered = stages.filter(stage => stage.dataset.step !== undefined);
+  const steps = stages.map(stage => Number(stage.dataset.step)).filter(value => Number.isFinite(value));
+  const total = String(steps.length ? Math.max(...steps) : stages.length).padStart(2, '0');
   const navLinks = Array.from(document.querySelectorAll('[data-panel-link]'));
   const count = document.getElementById('rail-count');
   const fill = document.getElementById('rail-fill');
@@ -44,7 +45,6 @@ if (rail) {
       painted = index;
       document.dispatchEvent(new CustomEvent('alubstech:stage'));
     }
-    const total = String(numbered.length || stages.length).padStart(2, '0');
     const step = (stages[index] && stages[index].dataset.step) || String(index + 1).padStart(2, '0');
     if (count) count.textContent = `${step} / ${total}`;
     if (fill) fill.style.width = `${((index + 1) / stages.length) * 100}%`;
