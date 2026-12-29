@@ -11,7 +11,7 @@
 <link rel="preload" href="assets/fonts/plexmono-400-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="assets/logo.png" as="image">
 <link rel="stylesheet" href="assets/styles.css?v=4">
-<link rel="stylesheet" href="assets/index.css?v=8">
+<link rel="stylesheet" href="assets/index.css?v=9">
 <script>
   (function () {
     var root = document.documentElement;
@@ -224,7 +224,7 @@
 
   <div class="rail-hud" aria-hidden="true">
     <button class="rail-hud__arrow" id="rail-prev" type="button" aria-label="Panel anterior" tabindex="-1">←</button>
-    <span class="rail-hud__count" id="rail-count">01 / 05</span>
+    <span class="rail-hud__count" id="rail-count">00 / 04</span>
     <div class="rail-hud__track"><span class="rail-hud__fill" id="rail-fill"></span></div>
     <span class="rail-hud__hint">DESPLAZATE</span>
     <button class="rail-hud__arrow" id="rail-next" type="button" aria-label="Panel siguiente" tabindex="-1">→</button>
@@ -233,7 +233,7 @@
   <main id="main" class="rail-main">
     <div class="page-rail" id="page-rail">
 
-      <section class="stage stage--hero" id="top" aria-labelledby="hero-title">
+      <section class="stage stage--hero" id="top" data-step="00" aria-labelledby="hero-title">
         <div class="stage__bg" aria-hidden="true">
           <div class="depth depth--grid" data-depth="0.06"></div>
           <div class="depth depth--orb" data-depth="0.18"></div>
@@ -284,7 +284,7 @@
         </div>
       </section>
 
-      <section class="stage stage--services" id="servicios" aria-labelledby="services-title">
+      <section class="stage stage--services" id="servicios" data-step="01" aria-labelledby="services-title">
         <div class="stage__bg" aria-hidden="true">
           <div class="depth depth--grid" data-depth="0.05"></div>
           <div class="depth depth--code depth--code-right" data-depth="0.26">02 / SERVICES</div>
@@ -308,7 +308,7 @@
         </div>
       </section>
 
-      <section class="stage stage--agenda" id="agenda" aria-labelledby="agenda-title">
+      <section class="stage stage--agenda" id="agenda" data-step="02" aria-labelledby="agenda-title">
         <div class="stage__bg" aria-hidden="true">
           <div class="depth depth--grid" data-depth="0.05"></div>
           <div class="depth depth--orb depth--orb-2" data-depth="0.14"></div>
@@ -384,14 +384,13 @@
                 </div>
               </div>
 
-              <div id="booking-host"></div>
               <p class="visually-hidden" id="live-status" role="status" aria-live="polite"></p>
             </div>
           </div>
         </div>
       </section>
 
-      <section class="stage stage--process" id="proceso" aria-labelledby="process-title">
+      <section class="stage stage--process" id="proceso" data-step="03" aria-labelledby="process-title">
         <div class="stage__bg" aria-hidden="true">
           <div class="depth depth--grid" data-depth="0.05"></div>
           <div class="depth depth--code" data-depth="0.24">03 / FLOW</div>
@@ -411,7 +410,7 @@
         </div>
       </section>
 
-      <section class="stage stage--contact" id="contacto" aria-labelledby="contact-title">
+      <section class="stage stage--contact" id="contacto" data-step="04" aria-labelledby="contact-title">
         <div class="stage__bg" aria-hidden="true">
           <div class="depth depth--grid" data-depth="0.05"></div>
           <div class="depth depth--orb depth--orb-3" data-depth="0.16"></div>
@@ -422,11 +421,11 @@
             <h2 id="contact-title">Escribinos o pasá</h2>
             <p class="section-sub">Para consultar un turno, tené a mano el código AT-.</p>
 
-            <dl class="contact-list">
-              <div><dt>Teléfono</dt><dd><span class="placeholder">[TELÉFONO]</span></dd></div>
-              <div><dt>WhatsApp</dt><dd><span class="placeholder">[WHATSAPP]</span></dd></div>
-              <div><dt>Email</dt><dd><span class="placeholder">[EMAIL]</span></dd></div>
-              <div><dt>Taller</dt><dd><span class="placeholder">[DIRECCIÓN]</span></dd></div>
+            <dl class="contact-list" id="contact-list">
+              <div><dt>Teléfono</dt><dd data-contact="phone" data-placeholder="[TELÉFONO]"><span class="placeholder">[TELÉFONO]</span></dd></div>
+              <div><dt>WhatsApp</dt><dd data-contact="whatsapp" data-placeholder="[WHATSAPP]"><span class="placeholder">[WHATSAPP]</span></dd></div>
+              <div><dt>Email</dt><dd data-contact="email" data-placeholder="[EMAIL]"><span class="placeholder">[EMAIL]</span></dd></div>
+              <div><dt>Taller</dt><dd data-contact="address" data-placeholder="[DIRECCIÓN]"><span class="placeholder">[DIRECCIÓN]</span></dd></div>
             </dl>
           </div>
 
@@ -447,38 +446,6 @@
           </div>
         </div>
       </section>
-
-      <footer class="stage stage--footer" id="cierre">
-        <div class="stage__bg" aria-hidden="true">
-          <div class="depth depth--grid" data-depth="0.04"></div>
-        </div>
-        <div class="shell stage__inner footer-grid">
-          <div class="footer-brand">
-            <img class="footer-brand__mark" src="assets/logo.png" alt="" width="777" height="624" loading="lazy">
-            <div>
-              <p class="footer-brand__name">AlbusTech</p>
-              <p class="footer-brand__line">Notebooks, PCs y consolas.</p>
-            </div>
-          </div>
-
-          <nav class="footer-nav" aria-label="Enlaces">
-            <a href="#servicios" data-panel-link>Servicios</a>
-            <a href="#agenda" data-panel-link>Agenda</a>
-            <a href="#proceso" data-panel-link>Proceso</a>
-            <a href="#contacto" data-panel-link>Contacto</a>
-            <a href="tarjeta.html">Mi tarjeta</a>
-            <a href="admin.html">Panel</a>
-          </nav>
-
-          <div class="footer-tools">
-            <button class="tool-toggle" id="motion-toggle" type="button" aria-pressed="false">
-              <span class="tool-toggle__dot" aria-hidden="true"></span>
-              <span id="motion-label">Animaciones activadas</span>
-            </button>
-            <p class="footer-base">© <span id="year">2026</span> AlbusTech</p>
-          </div>
-        </div>
-      </footer>
 
     </div>
   </main>
@@ -508,8 +475,75 @@
   </form>
 </dialog>
 
-<script type="module" src="assets/app.js?v=16"></script>
+<dialog class="unified-login booking-dialog" id="booking-modal" aria-labelledby="booking-title">
+  <form class="panel admin-login__card booking-card" id="booking-form" novalidate>
+    <div id="booking-form-view">
+      <div class="booking-modal__top">
+        <p class="eyebrow mono">Reservar turno</p>
+        <button class="btn btn--small booking-modal__close" id="booking-close" type="button">Cerrar</button>
+      </div>
+      <h1 id="booking-title" tabindex="-1">Confirmá tu turno</h1>
+      <p class="admin-login__intro">Revisá el turno elegido, completá tus datos y aceptá las condiciones.</p>
+
+      <div class="booking__summary" id="booking-summary" aria-live="polite"></div>
+
+      <div class="field">
+        <label for="bk-name">Nombre y apellido</label>
+        <input id="bk-name" name="name" type="text" autocomplete="name" minlength="2" maxlength="80" required aria-describedby="bk-name-error">
+        <p class="field__error" id="bk-name-error" role="alert" hidden></p>
+      </div>
+      <div class="field">
+        <label for="bk-phone">Teléfono</label>
+        <input id="bk-phone" name="phone" type="tel" autocomplete="tel" inputmode="tel" maxlength="30" required aria-describedby="bk-phone-hint bk-phone-error">
+        <p class="field__hint" id="bk-phone-hint">Con este número te confirmamos el turno.</p>
+        <p class="field__error" id="bk-phone-error" role="alert" hidden></p>
+      </div>
+      <div class="field">
+        <label for="bk-email">Email <span class="fine-note">(opcional)</span></label>
+        <input id="bk-email" name="email" type="email" autocomplete="email" maxlength="120" aria-describedby="bk-email-error">
+        <p class="field__error" id="bk-email-error" role="alert" hidden></p>
+      </div>
+      <div class="field">
+        <label for="bk-notes">Qué traés <span class="fine-note">(opcional)</span></label>
+        <textarea id="bk-notes" name="notes" maxlength="600" rows="3" aria-describedby="bk-notes-hint"></textarea>
+        <p class="field__hint" id="bk-notes-hint">Marca, modelo y una línea sobre la falla. Ayuda a preparar el diagnóstico.</p>
+      </div>
+
+      <fieldset class="conditions">
+        <legend>Condiciones</legend>
+        <ul class="conditions__list">
+          <li>Precios orientativos de mano de obra.</li>
+          <li>Repuestos, componentes, insumos especiales y materiales se presupuestan aparte.</li>
+          <li>El valor final depende del modelo del equipo, la complejidad del trabajo y el estado en que se encuentre.</li>
+          <li>En reparaciones que requieran diagnóstico, se informa el presupuesto antes de comenzar.</li>
+          <li>Para trabajos fuera de la zona habitual pueden aplicarse viáticos.</li>
+          <li>Confirmar el precio vigente antes de tomar el trabajo.</li>
+          <li>Los valores pueden ajustarse por inflación y variaciones del mercado.</li>
+          <li>Equipos mojados, quemados o manipulados previamente pueden variar el costo.</li>
+          <li>Presupuesto válido por 7 días.</li>
+          <li>Garantía válida por 1 mes luego de entregado el equipo.</li>
+          <li>El valor final puede variar según si es primer cliente o si el usuario acumuló sellos.</li>
+        </ul>
+        <label class="conditions__accept" for="bk-accept">
+          <input type="checkbox" id="bk-accept" name="accept" required>
+          <span>Leí y acepto las condiciones.</span>
+        </label>
+      </fieldset>
+
+      <p class="form-error" id="bk-form-error" role="alert" hidden></p>
+      <div class="booking__actions">
+        <button class="btn btn--primary" id="bk-submit" type="submit" disabled>Confirmar turno</button>
+        <button class="btn btn--ghost booking-modal__cancel" id="booking-cancel" type="button">Cancelar</button>
+      </div>
+      <p class="fine-note">El turno queda pendiente hasta que lo confirmemos por teléfono.</p>
+    </div>
+
+    <div id="booking-success" hidden></div>
+  </form>
+</dialog>
+
+<script type="module" src="assets/app.js?v=17"></script>
 <script type="module" src="assets/fx.js?v=5"></script>
-<script type="module" src="assets/index-track.js?v=5"></script>
+<script type="module" src="assets/index-track.js?v=6"></script>
 </body>
 </html>

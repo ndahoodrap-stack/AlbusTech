@@ -248,11 +248,10 @@ async function boot() {
   cacheDom();
   wireInterface();
   setupReveal();
-  paintFooter();
 
   loader = new LoadingScreen();
 
-  const work = [loadServices(), loadHours(), loadTodayCard(), renderCalendar()];
+  const work = [loadServices(), loadHours(), loadContact(), loadTodayCard(), renderCalendar()];
   const guard = new Promise(resolve => setTimeout(resolve, 8000));
   await Promise.race([Promise.allSettled(work), guard]);
   await loader.finish();
@@ -260,12 +259,17 @@ async function boot() {
 
 function cacheDom() {
   const ids = [
-    'year', 'theme-toggle', 'motion-toggle', 'motion-label', 'nav-toggle', 'primary-nav',
+    'theme-toggle', 'nav-toggle', 'primary-nav',
     'today-title', 'today-stamp', 'today-note', 'next-days',
     'service-list', 'services-error', 'service-chips',
     'cal-title', 'cal-prev', 'cal-next', 'cal-today', 'cal-days', 'cal-progress', 'calendar-error',
-    'day-kicker', 'day-title', 'day-stamp', 'slots-wrap', 'booking-host', 'live-status',
-    'hours-table', 'hours-error'
+    'day-kicker', 'day-title', 'day-stamp', 'slots-wrap', 'live-status',
+    'hours-table', 'hours-error',
+    'booking-modal', 'booking-form', 'booking-form-view', 'booking-success', 'booking-summary',
+    'booking-close', 'booking-cancel',
+    'bk-name', 'bk-phone', 'bk-email', 'bk-notes',
+    'bk-name-error', 'bk-phone-error', 'bk-email-error', 'bk-form-error',
+    'bk-accept', 'bk-submit'
   ];
   ids.forEach(id => {
     const key = id.replace(/-([a-z])/g, (_, letter) => letter.toUpperCase());
@@ -279,17 +283,13 @@ function announce(text) {
   setTimeout(() => { dom.liveStatus.textContent = text; }, 40);
 }
 
-function paintFooter() {
-  if (dom.year) dom.year.textContent = String(parseISO(state.today).getUTCFullYear());
-}
-
 /* ------------------------------------------------------------------ */
 /* Interfaz general                                                    */
 /* ------------------------------------------------------------------ */
 
 function wireInterface() {
   syncTheme();
-  syncMotion();
+  wireBookingModal();
 
   if (dom.themeToggle) {
     dom.themeToggle.addEventListener('click', () => {
@@ -300,23 +300,12 @@ function wireInterface() {
     });
   }
 
-  if (dom.motionToggle) {
-    dom.motionToggle.addEventListener('click', () => {
-      const next = motionOn() ? 'reduced' : 'full';
-      document.documentElement.dataset.motion = next;
-      try { localStorage.setItem('alubstech-motion', next); } catch (error) { /* sin almacenamiento */ }
-      syncMotion();
-      syncReveals();
-    });
-  }
-
   const motionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
   const onSystemMotion = () => {
     let saved = null;
     try { saved = localStorage.getItem('alubstech-motion'); } catch (error) { saved = 'reduced'; }
     if (saved === 'full' || saved === 'reduced') return;
     document.documentElement.dataset.motion = motionQuery.matches ? 'reduced' : 'full';
-    syncMotion();
     syncReveals();
   };
   if (motionQuery.addEventListener) motionQuery.addEventListener('change', onSystemMotion);
@@ -418,13 +407,6 @@ function syncTheme() {
   dom.themeToggle.setAttribute('aria-label', dark ? 'Activar modo día' : 'Activar modo noche');
   const meta = document.querySelector('meta[name="theme-color"]');
   if (meta) meta.setAttribute('content', dark ? '#05070B' : '#E8F7FA');
-}
-
-function syncMotion() {
-  if (!dom.motionToggle) return;
-  const on = motionOn();
-  dom.motionToggle.setAttribute('aria-pressed', String(on));
-  if (dom.motionLabel) dom.motionLabel.textContent = on ? 'Animaciones activadas' : 'Animaciones desactivadas';
 }
 
 function setupReveal() {
@@ -566,7 +548,6 @@ function selectService(id) {
   state.service = service;
   state.selectedTime = null;
   updateChips();
-  if (dom.bookingHost) dom.bookingHost.innerHTML = '';
   if (state.selectedDay) loadDaySlots();
   announce(`Servicio elegido: ${service.name}.`);
 }
@@ -721,7 +702,6 @@ async function selectDay(iso, options = {}) {
   state.selectedDay = iso;
   state.selectedTime = null;
   state.slots = null;
-  if (dom.bookingHost) dom.bookingHost.innerHTML = '';
 
   if (!sameMonth) {
     state.viewYear = date.getUTCFullYear();
@@ -836,7 +816,6 @@ function renderSlots(data) {
       reason ? el('p', { text: reason }) : null,
       el('p', { text: 'Elegí otro día.' })
     ]));
-    if (dom.bookingHost) dom.bookingHost.innerHTML = '';
     state.selectedTime = null;
     return;
   }
@@ -852,13 +831,11 @@ function renderSlots(data) {
       ])
     ]));
     state.selectedTime = null;
-    if (dom.bookingHost) dom.bookingHost.innerHTML = '';
     return;
   }
 
   if (state.selectedTime && !slots.some(slot => slot.time === state.selectedTime && slot.free !== false)) {
     state.selectedTime = null;
-    if (dom.bookingHost) dom.bookingHost.innerHTML = '';
   }
 
   dom.slotsWrap.appendChild(el('p', { class: 'slot-note', text: 'Elegí una franja libre.' }));
@@ -883,8 +860,6 @@ function renderSlots(data) {
     grid.appendChild(button);
   });
   dom.slotsWrap.appendChild(grid);
-
-  if (state.selectedTime) renderBookingForm();
 }
 
 function renderSlotsError(error) {
@@ -902,93 +877,56 @@ function renderSlotsError(error) {
   ]));
 }
 
+function syncSlotButtons() {
+  if (!dom.slotsWrap) return;
+  dom.slotsWrap.querySelectorAll('button.slot').forEach(button => {
+    button.setAttribute('aria-pressed', String(button.dataset.time === state.selectedTime));
+  });
+}
+
+function findSelectedSlot() {
+  if (!state.slots || !Array.isArray(state.slots.slots) || !state.selectedTime) return null;
+  const slot = state.slots.slots.find(item => item.time === state.selectedTime);
+  return slot && slot.free !== false ? slot : null;
+}
+
 function selectSlot(time) {
   if (!state.slots || !Array.isArray(state.slots.slots)) return;
-  state.selectedTime = state.selectedTime === time ? null : time;
-  if (dom.slotsWrap) {
-    dom.slotsWrap.querySelectorAll('button.slot').forEach(button => {
-      button.setAttribute('aria-pressed', String(button.dataset.time === state.selectedTime));
-    });
-  }
-  if (!state.selectedTime) {
-    if (dom.bookingHost) dom.bookingHost.innerHTML = '';
-    announce('Horario deseleccionado.');
-    return;
-  }
-  renderBookingForm();
-  const slot = state.slots.slots.find(item => item.time === state.selectedTime);
-  announce(`Horario elegido: ${timeLabel(time)}${slot ? ` a ${timeLabel(slot.end)}` : ''}. Completá tus datos.`);
+  const slot = state.slots.slots.find(item => item.time === time);
+  if (!slot || slot.free === false) return;
+  state.selectedTime = time;
+  syncSlotButtons();
+  openBookingModal();
 }
 
 /* ------------------------------------------------------------------ */
-/* Formulario de reserva                                               */
+/* Modal de reserva                                                    */
 /* ------------------------------------------------------------------ */
 
-function renderBookingForm() {
-  if (!dom.bookingHost || !state.service || !state.selectedDay || !state.selectedTime || !state.slots) return;
-  const slot = state.slots.slots.find(item => item.time === state.selectedTime);
-  if (!slot || slot.free === false) return;
+let bookingSubmitting = false;
 
-  dom.bookingHost.innerHTML = '';
-  const wrap = el('div', { class: 'booking' });
-  wrap.appendChild(el('div', { class: 'booking__summary' }, [
-    el('span', { class: 'mono-label', text: 'Turno elegido' }),
-    el('strong', { text: `${capitalize(fmtDayLong(state.selectedDay))}, ${timeLabel(slot.time)} a ${timeLabel(slot.end)}` }),
-    el('span', { text: state.service.name })
-  ]));
-
-  const form = el('form', { class: 'booking-form', novalidate: true, 'aria-describedby': 'booking-disclaimer' });
-  form.innerHTML = `
-    <p class="visually-hidden" id="booking-disclaimer">Los datos se usan sólo para confirmar el turno.</p>
-    <div class="field">
-      <label for="bk-name">Nombre y apellido</label>
-      <input id="bk-name" name="name" type="text" autocomplete="name" minlength="2" maxlength="80" required aria-describedby="bk-name-error">
-      <p class="field__error" id="bk-name-error" role="alert" hidden></p>
-    </div>
-    <div class="field">
-      <label for="bk-phone">Teléfono</label>
-      <input id="bk-phone" name="phone" type="tel" autocomplete="tel" inputmode="tel" maxlength="30" required aria-describedby="bk-phone-hint bk-phone-error">
-      <p class="field__hint" id="bk-phone-hint">Con este número te confirmamos el turno.</p>
-      <p class="field__error" id="bk-phone-error" role="alert" hidden></p>
-    </div>
-    <div class="field">
-      <label for="bk-email">Email <span class="fine-note">(opcional)</span></label>
-      <input id="bk-email" name="email" type="email" autocomplete="email" maxlength="120" aria-describedby="bk-email-error">
-      <p class="field__error" id="bk-email-error" role="alert" hidden></p>
-    </div>
-    <div class="field">
-      <label for="bk-notes">Qué traés <span class="fine-note">(opcional)</span></label>
-      <textarea id="bk-notes" name="notes" maxlength="600" rows="3" aria-describedby="bk-notes-hint"></textarea>
-      <p class="field__hint" id="bk-notes-hint">Marca, modelo y una línea sobre la falla. Ayuda a preparar el diagnóstico.</p>
-    </div>
-    <p class="form-error" id="bk-form-error" role="alert" hidden></p>
-    <div class="booking__actions">
-      <button class="btn btn--primary" type="submit">Confirmar turno</button>
-      <p class="fine-note">El turno queda pendiente hasta que lo confirmemos por teléfono.</p>
-    </div>
-  `;
-
-  const fields = [
+function bookingFields() {
+  return [
     {
       key: 'name',
-      input: form.querySelector('#bk-name'),
-      error: form.querySelector('#bk-name-error'),
+      input: dom.bkName,
+      error: dom.bkNameError,
       validate(value) {
         return value.trim().length >= 2 ? '' : 'Ingresá tu nombre, con al menos 2 caracteres.';
       }
     },
     {
       key: 'phone',
-      input: form.querySelector('#bk-phone'),
-      error: form.querySelector('#bk-phone-error'),
+      input: dom.bkPhone,
+      error: dom.bkPhoneError,
       validate(value) {
         return value.replace(/\D/g, '').length >= 6 ? '' : 'Ingresá un teléfono con al menos 6 números.';
       }
     },
     {
       key: 'email',
-      input: form.querySelector('#bk-email'),
-      error: form.querySelector('#bk-email-error'),
+      input: dom.bkEmail,
+      error: dom.bkEmailError,
       validate(value) {
         const text = value.trim();
         if (!text) return '';
@@ -996,92 +934,195 @@ function renderBookingForm() {
       }
     }
   ];
+}
 
-  const showFieldError = (field, message) => {
-    if (!field.error) return;
-    field.error.textContent = message;
-    field.error.hidden = !message;
-    if (message) field.input.setAttribute('aria-invalid', 'true');
-    else field.input.removeAttribute('aria-invalid');
-  };
+function showBookingFieldError(field, message) {
+  if (!field.error) return;
+  field.error.textContent = message;
+  field.error.hidden = !message;
+  if (message) field.input.setAttribute('aria-invalid', 'true');
+  else field.input.removeAttribute('aria-invalid');
+}
 
-  const validateField = field => {
-    const message = field.validate(field.input.value);
-    showFieldError(field, message);
-    return !message;
-  };
+function validateBookingField(field) {
+  const message = field.validate(field.input.value);
+  showBookingFieldError(field, message);
+  return !message;
+}
 
-  fields.forEach(field => {
-    field.input.addEventListener('blur', () => validateField(field));
+function clearBookingErrors() {
+  bookingFields().forEach(field => showBookingFieldError(field, ''));
+  if (dom.bkFormError) {
+    dom.bkFormError.textContent = '';
+    dom.bkFormError.hidden = true;
+  }
+}
+
+function syncBookingSubmit() {
+  if (!dom.bkSubmit) return;
+  const accepted = Boolean(dom.bkAccept && dom.bkAccept.checked);
+  dom.bkSubmit.disabled = bookingSubmitting || !accepted;
+}
+
+function wireBookingModal() {
+  if (!dom.bookingModal) return;
+  const dialog = dom.bookingModal;
+
+  bookingFields().forEach(field => {
+    if (!field.input) return;
+    field.input.addEventListener('blur', () => validateBookingField(field));
     field.input.addEventListener('input', () => {
-      if (field.error && !field.error.hidden) validateField(field);
+      if (field.error && !field.error.hidden) validateBookingField(field);
     });
   });
 
-  const formError = form.querySelector('#bk-form-error');
-  const submit = form.querySelector('button[type="submit"]');
-
-  form.addEventListener('submit', async event => {
-    event.preventDefault();
-    formError.hidden = true;
-    let firstInvalid = null;
-    fields.forEach(field => {
-      const valid = validateField(field);
-      if (!valid && !firstInvalid) firstInvalid = field.input;
-    });
-    if (firstInvalid) {
-      firstInvalid.focus();
-      announce('Revisá los datos marcados antes de confirmar.');
-      return;
-    }
-
-    const payload = {
-      p_service_id: state.service.id,
-      p_day: state.selectedDay,
-      p_start_time: state.selectedTime,
-      p_name: form.querySelector('#bk-name').value.trim(),
-      p_phone: form.querySelector('#bk-phone').value.trim(),
-      p_email: form.querySelector('#bk-email').value.trim() || null,
-      p_notes: form.querySelector('#bk-notes').value.trim() || null
-    };
-
-    submit.disabled = true;
-    submit.textContent = 'Reservando';
-    announce('Enviando la reserva.');
-    try {
-      const booking = await rpc('create_booking', payload);
-      state.selectedTime = null;
-      renderBookingSuccess(booking);
-      refreshAfterBooking(payload.p_day);
-    } catch (error) {
-      const message = messageFromError(error);
-      formError.textContent = message;
-      formError.hidden = false;
-      submit.disabled = false;
-      submit.textContent = 'Confirmar turno';
-      announce(`No se pudo reservar. ${message}`);
-      if (/ocup|disponib|cerrad|anticip|horario|servicio/i.test(message)) {
-        invalidateMonth(state.selectedDay);
-        invalidateMonth(state.today);
-        renderCalendar();
-        loadTodayCard();
+  if (dom.bkAccept) {
+    dom.bkAccept.addEventListener('change', () => {
+      if (dom.bkAccept.checked && dom.bkFormError && !dom.bkFormError.hidden && /condiciones/i.test(dom.bkFormError.textContent)) {
+        dom.bkFormError.hidden = true;
       }
-    }
+      syncBookingSubmit();
+    });
+  }
+
+  if (dom.bookingClose) dom.bookingClose.addEventListener('click', () => dialog.close());
+  if (dom.bookingCancel) dom.bookingCancel.addEventListener('click', () => dialog.close());
+  dialog.addEventListener('click', event => {
+    if (event.target === dialog) dialog.close();
   });
+  dialog.addEventListener('close', resetBookingModal);
+  if (dom.bookingForm) dom.bookingForm.addEventListener('submit', onBookingSubmit);
+  syncBookingSubmit();
+}
 
-  wrap.appendChild(form);
-  dom.bookingHost.appendChild(wrap);
+function resetBookingModal() {
+  state.selectedTime = null;
+  syncSlotButtons();
+  bookingSubmitting = false;
+  if (dom.bookingForm) dom.bookingForm.reset();
+  if (dom.bkAccept) dom.bkAccept.checked = false;
+  clearBookingErrors();
+  if (dom.bookingSummary) dom.bookingSummary.innerHTML = '';
+  if (dom.bookingFormView) dom.bookingFormView.hidden = false;
+  if (dom.bookingSuccess) {
+    dom.bookingSuccess.hidden = true;
+    dom.bookingSuccess.innerHTML = '';
+  }
+  syncBookingSubmit();
+}
 
-  const firstField = form.querySelector('#bk-name');
-  if (firstField) {
-    wrap.scrollIntoView({ behavior: motionOn() ? 'smooth' : 'auto', block: 'nearest' });
-    firstField.focus({ preventScroll: true });
+function openBookingModal() {
+  if (!dom.bookingModal) return;
+  const slot = findSelectedSlot();
+  if (!slot || !state.service || !state.selectedDay) return;
+
+  if (dom.bookingForm) dom.bookingForm.reset();
+  if (dom.bkAccept) dom.bkAccept.checked = false;
+  clearBookingErrors();
+  bookingSubmitting = false;
+  syncBookingSubmit();
+  if (dom.bookingSuccess) {
+    dom.bookingSuccess.hidden = true;
+    dom.bookingSuccess.innerHTML = '';
+  }
+  if (dom.bookingFormView) dom.bookingFormView.hidden = false;
+
+  if (dom.bookingSummary) {
+    dom.bookingSummary.innerHTML = '';
+    dom.bookingSummary.appendChild(el('span', { class: 'mono-label', text: 'Turno elegido' }));
+    dom.bookingSummary.appendChild(el('strong', {
+      text: `${capitalize(fmtDayLong(state.selectedDay))}, ${timeLabel(slot.time)} a ${timeLabel(slot.end)}`
+    }));
+    dom.bookingSummary.appendChild(el('span', { text: state.service.name }));
+  }
+
+  if (typeof dom.bookingModal.showModal === 'function') {
+    if (!dom.bookingModal.open) dom.bookingModal.showModal();
+  } else {
+    dom.bookingModal.setAttribute('open', '');
+  }
+  if (dom.bkName) dom.bkName.focus();
+  announce(`Horario elegido: ${timeLabel(slot.time)} a ${timeLabel(slot.end)}. Completá tus datos y aceptá las condiciones.`);
+}
+
+async function onBookingSubmit(event) {
+  event.preventDefault();
+  if (!dom.bookingFormView || dom.bookingFormView.hidden) return;
+  if (dom.bkFormError) {
+    dom.bkFormError.textContent = '';
+    dom.bkFormError.hidden = true;
+  }
+
+  const slot = findSelectedSlot();
+  if (!slot || !state.service || !state.selectedDay || !state.selectedTime) return;
+
+  let firstInvalid = null;
+  bookingFields().forEach(field => {
+    const valid = validateBookingField(field);
+    if (!valid && !firstInvalid) firstInvalid = field.input;
+  });
+  if (firstInvalid) {
+    firstInvalid.focus();
+    announce('Revisá los datos marcados antes de confirmar.');
+    return;
+  }
+
+  if (!dom.bkAccept || !dom.bkAccept.checked) {
+    if (dom.bkFormError) {
+      dom.bkFormError.textContent = 'Aceptá las condiciones para confirmar el turno.';
+      dom.bkFormError.hidden = false;
+    }
+    dom.bkAccept.focus();
+    announce('Aceptá las condiciones antes de confirmar.');
+    return;
+  }
+
+  const payload = {
+    p_service_id: state.service.id,
+    p_day: state.selectedDay,
+    p_start_time: state.selectedTime,
+    p_name: dom.bkName.value.trim(),
+    p_phone: dom.bkPhone.value.trim(),
+    p_email: dom.bkEmail.value.trim() || null,
+    p_notes: dom.bkNotes.value.trim() || null
+  };
+
+  bookingSubmitting = true;
+  syncBookingSubmit();
+  if (dom.bkSubmit) dom.bkSubmit.textContent = 'Reservando';
+  announce('Enviando la reserva.');
+  try {
+    const booking = await rpc('create_booking', payload);
+    state.selectedTime = null;
+    syncSlotButtons();
+    renderBookingSuccess(booking);
+    refreshAfterBooking(payload.p_day);
+  } catch (error) {
+    const message = messageFromError(error);
+    if (dom.bkFormError) {
+      dom.bkFormError.textContent = message;
+      dom.bkFormError.hidden = false;
+    }
+    announce(`No se pudo reservar. ${message}`);
+    if (/ocup|disponib|cerrad|anticip|horario|servicio/i.test(message)) {
+      invalidateMonth(state.selectedDay);
+      invalidateMonth(state.today);
+      renderCalendar();
+      loadTodayCard();
+    }
+  } finally {
+    bookingSubmitting = false;
+    if (dom.bkSubmit) dom.bkSubmit.textContent = 'Confirmar turno';
+    syncBookingSubmit();
   }
 }
 
 function renderBookingSuccess(booking) {
-  if (!dom.bookingHost) return;
-  dom.bookingHost.innerHTML = '';
+  if (!dom.bookingSuccess || !dom.bookingFormView) return;
+  dom.bookingFormView.hidden = true;
+  dom.bookingSuccess.hidden = false;
+  dom.bookingSuccess.innerHTML = '';
+
   const wrap = el('div', { class: 'success' });
   wrap.appendChild(el('span', { class: 'success__badge' }, 'Turno reservado'));
   const heading = el('h4', { tabindex: '-1', text: 'Quedó anotado en la agenda' });
@@ -1115,7 +1156,7 @@ function renderBookingSuccess(booking) {
 
   const again = el('button', { class: 'btn btn--small', type: 'button' }, 'Reservar otro turno');
   again.addEventListener('click', () => {
-    dom.bookingHost.innerHTML = '';
+    if (dom.bookingModal) dom.bookingModal.close();
     if (state.selectedDay) loadDaySlots();
     const chip = dom.serviceChips && dom.serviceChips.querySelector('button[data-service]');
     if (chip) chip.focus();
@@ -1124,13 +1165,20 @@ function renderBookingSuccess(booking) {
 
   const other = el('button', { class: 'btn btn--small', type: 'button' }, 'Elegir otro día');
   other.addEventListener('click', () => {
+    if (dom.bookingModal) dom.bookingModal.close();
     const button = dom.calDays && dom.calDays.querySelector('button.cal-day:not([disabled])');
     if (button) button.focus();
   });
   actions.appendChild(other);
-  wrap.appendChild(actions);
 
-  dom.bookingHost.appendChild(wrap);
+  const close = el('button', { class: 'btn btn--small', type: 'button' }, 'Cerrar');
+  close.addEventListener('click', () => {
+    if (dom.bookingModal) dom.bookingModal.close();
+  });
+  actions.appendChild(close);
+
+  wrap.appendChild(actions);
+  dom.bookingSuccess.appendChild(wrap);
   heading.focus();
   announce(`Reserva confirmada. Código ${booking.code}. Queda pendiente de confirmación por teléfono.`);
 }
@@ -1140,6 +1188,58 @@ async function refreshAfterBooking(iso) {
   invalidateMonth(state.today);
   await Promise.allSettled([renderCalendar(), loadTodayCard()]);
   loadDaySlots();
+}
+
+/* ------------------------------------------------------------------ */
+/* Contacto                                                            */
+/* ------------------------------------------------------------------ */
+
+async function loadContact() {
+  try {
+    const rows = await restGet('/contact_settings?select=phone,whatsapp,email,address&id=eq.1');
+    const row = Array.isArray(rows) ? rows[0] : rows;
+    renderContact(row || {});
+  } catch (error) {
+    renderContact({});
+  }
+}
+
+function setContactValue(key, value, buildLink) {
+  const node = document.querySelector(`[data-contact="${key}"]`);
+  if (!node) return;
+  const text = String(value || '').trim();
+  node.innerHTML = '';
+  if (!text) {
+    node.appendChild(el('span', { class: 'placeholder', text: node.dataset.placeholder || '' }));
+    return;
+  }
+  const href = buildLink ? buildLink(text) : '';
+  if (!href) {
+    node.textContent = text;
+    return;
+  }
+  const isExternal = /^https?:\/\//i.test(href);
+  node.appendChild(el('a', {
+    href,
+    text,
+    rel: isExternal ? 'noopener noreferrer' : undefined,
+    target: isExternal ? '_blank' : undefined
+  }));
+}
+
+function renderContact(row) {
+  const data = row || {};
+  setContactValue('phone', data.phone, text => {
+    const digits = text.replace(/[^\d+]/g, '');
+    return digits.replace(/\D/g, '').length >= 6 ? `tel:${digits}` : '';
+  });
+  setContactValue('whatsapp', data.whatsapp, text => {
+    if (/^https?:\/\//i.test(text)) return text;
+    const digits = text.replace(/\D/g, '');
+    return digits.length >= 6 ? `https://wa.me/${digits}` : '';
+  });
+  setContactValue('email', data.email, text => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(text) ? `mailto:${text}` : '');
+  setContactValue('address', data.address);
 }
 
 /* ------------------------------------------------------------------ */

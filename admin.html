@@ -196,6 +196,10 @@
           <svg class="tab__icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="8.5"></circle><path d="M12 7.5V12l3 2"></path></svg>
           Horarios
         </button>
+        <button class="tab" role="tab" id="tab-contact" aria-controls="panel-contact" aria-selected="false" tabindex="-1">
+          <svg class="tab__icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 21s7-5.2 7-11a7 7 0 1 0-14 0c0 5.8 7 11 7 11z"></path><circle cx="12" cy="10" r="2.5"></circle></svg>
+          Contacto
+        </button>
         <button class="tab" role="tab" id="tab-loyalty" aria-controls="panel-loyalty" aria-selected="false" tabindex="-1">
           <svg class="tab__icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="3" y="5" width="18" height="14" rx="2"></rect><path d="M3 10h18M7 15h4"></path></svg>
           Tarjetas
@@ -484,6 +488,52 @@
         </section>
       </div>
 
+      <div role="tabpanel" id="panel-contact" aria-labelledby="tab-contact" tabindex="0" hidden>
+        <section class="panel admin-section reveal" aria-labelledby="contact-admin-title">
+          <span class="reg reg--tl" aria-hidden="true"></span>
+          <span class="reg reg--br" aria-hidden="true"></span>
+          <header class="admin-section__head">
+            <div class="admin-section__title">
+              <span class="admin-section__icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" focusable="false"><path d="M12 21s7-5.2 7-11a7 7 0 1 0-14 0c0 5.8 7 11 7 11z"></path><circle cx="12" cy="10" r="2.5"></circle></svg>
+              </span>
+              <div>
+                <p class="mono-label">Sección pública</p>
+                <h2 id="contact-admin-title">Datos de contacto</h2>
+              </div>
+            </div>
+          </header>
+          <p class="admin-section__intro">Estos datos se muestran en la sección «04 / Contacto» de la página principal. Si un campo queda vacío, se mantiene el marcador en el sitio.</p>
+          <form class="admin-form admin-form--contact" id="contact-form" novalidate>
+            <div class="admin-form__row">
+              <div class="field">
+                <label for="contact-phone">Teléfono</label>
+                <input id="contact-phone" type="text" maxlength="40" autocomplete="tel" placeholder="Ej: +54 11 5555-5555">
+              </div>
+              <div class="field">
+                <label for="contact-whatsapp">WhatsApp</label>
+                <input id="contact-whatsapp" type="text" maxlength="120" placeholder="Ej: +54 9 11 5555-5555">
+              </div>
+            </div>
+            <div class="admin-form__row">
+              <div class="field">
+                <label for="contact-email">Email</label>
+                <input id="contact-email" type="email" maxlength="120" autocomplete="email" placeholder="Ej: hola@albustech.app">
+              </div>
+              <div class="field">
+                <label for="contact-address">Taller / Dirección</label>
+                <input id="contact-address" type="text" maxlength="160" autocomplete="street-address" placeholder="Ej: Av. Siempre Viva 742, CABA">
+              </div>
+            </div>
+            <p class="form-error" id="contact-error" role="alert" hidden></p>
+            <div class="admin-form__actions">
+              <button class="btn btn--primary btn--small" type="submit" id="contact-save">Guardar contacto</button>
+              <p class="fine-note" id="contact-status" role="status" aria-live="polite"></p>
+            </div>
+          </form>
+        </section>
+      </div>
+
       <div role="tabpanel" id="panel-loyalty" aria-labelledby="tab-loyalty" tabindex="0" hidden>
         <div class="admin-split admin-split--loyalty">
           <section class="panel admin-section reveal" aria-labelledby="loyalty-clients-title">
@@ -660,6 +710,7 @@
 <script type="module" src="assets/admin.js?v=7"></script>
 <script type="module" src="assets/loyalty-admin.js?v=7"></script>
 <script type="module" src="assets/costs-admin.js?v=2"></script>
+<script type="module" src="assets/contact-admin.js?v=1"></script>
 <script type="module" src="assets/fx.js?v=5"></script>
 </body>
 </html>
