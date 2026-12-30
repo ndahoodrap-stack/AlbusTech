@@ -1058,7 +1058,7 @@ async function onSave(event) {
     updateEditorMode();
     renderHistory();
     renderPreview();
-    const time = new Date().toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit' });
+    const time = new Date().toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
     setSaveStatus(wasEditing ? `Cambios guardados a las ${time}.` : `Factura guardada a las ${time}.`);
     toast(wasEditing ? 'Factura actualizada.' : 'Factura guardada.');
   } catch (error) {
