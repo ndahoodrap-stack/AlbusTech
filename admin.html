@@ -12,6 +12,7 @@
 <link rel="preload" href="assets/fonts/plexmono-400-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="assets/styles.css?v=3">
 <link rel="stylesheet" href="assets/panel.css?v=6">
+<link rel="stylesheet" href="assets/invoice.css?v=1">
 <script>
   (function () {
     var root = document.documentElement;
@@ -203,6 +204,10 @@
         <button class="tab" role="tab" id="tab-loyalty" aria-controls="panel-loyalty" aria-selected="false" tabindex="-1">
           <svg class="tab__icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="3" y="5" width="18" height="14" rx="2"></rect><path d="M3 10h18M7 15h4"></path></svg>
           Tarjetas
+        </button>
+        <button class="tab" role="tab" id="tab-invoices" aria-controls="panel-invoices" aria-selected="false" tabindex="-1">
+          <svg class="tab__icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2V3z"></path><path d="M9 8h6M9 12h6M9 16h3"></path></svg>
+          Facturas
         </button>
       </div>
 
@@ -682,6 +687,201 @@
         </section>
       </div>
 
+      <div role="tabpanel" id="panel-invoices" aria-labelledby="tab-invoices" tabindex="0" hidden>
+        <div class="admin-split admin-split--invoices">
+          <section class="panel admin-section reveal" aria-labelledby="invoice-editor-title">
+            <span class="reg reg--tl" aria-hidden="true"></span>
+            <span class="reg reg--br" aria-hidden="true"></span>
+            <header class="admin-section__head">
+              <div class="admin-section__title">
+                <span class="admin-section__icon" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" focusable="false"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2V3z"></path><path d="M9 8h6M9 12h6M9 16h3"></path></svg>
+                </span>
+                <div>
+                  <p class="mono-label" id="invoice-editor-kicker">Comprobante para clientes</p>
+                  <h2 id="invoice-editor-title">Nueva factura</h2>
+                </div>
+              </div>
+            </header>
+            <p class="admin-section__intro">Armá la factura, revisá la vista previa y descargala en PDF para enviarla al cliente. Las facturas guardadas quedan en el historial para consultarlas o editarlas.</p>
+
+            <p class="inline-error" id="invoices-load-error" role="alert" hidden>
+              <span id="invoices-load-error-text">No pudimos cargar las facturas.</span>
+              <button class="btn btn--small" type="button" id="invoices-retry">Reintentar</button>
+            </p>
+
+            <form class="admin-form invoice-form" id="invoice-form" novalidate>
+              <input id="inv-id" type="hidden" value="">
+
+              <div class="admin-form__row">
+                <div class="field">
+                  <label for="inv-number">Número</label>
+                  <input id="inv-number" type="text" maxlength="40" autocomplete="off" placeholder="Ej: FAC-0001" required>
+                </div>
+                <div class="field">
+                  <label for="inv-status">Estado</label>
+                  <select id="inv-status">
+                    <option value="emitida">Emitida</option>
+                    <option value="pagada">Pagada</option>
+                    <option value="anulada">Anulada</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="admin-form__row">
+                <div class="field">
+                  <label for="inv-issued">Fecha de emisión</label>
+                  <input id="inv-issued" type="date" required>
+                </div>
+                <div class="field">
+                  <label for="inv-due">Vencimiento (opcional)</label>
+                  <input id="inv-due" type="date">
+                </div>
+              </div>
+
+              <div class="field">
+                <label for="inv-client-pick">Cliente guardado</label>
+                <select id="inv-client-pick">
+                  <option value="">Nuevo cliente o completar a mano</option>
+                </select>
+                <p class="field__hint">Elegí un cliente de Tarjetas o de Turnos para completar sus datos. Después podés ajustar cualquier campo.</p>
+              </div>
+
+              <div class="admin-form__row">
+                <div class="field">
+                  <label for="inv-client-name">Nombre o razón social</label>
+                  <input id="inv-client-name" type="text" maxlength="120" autocomplete="off" required>
+                </div>
+                <div class="field">
+                  <label for="inv-client-doc">CUIT / DNI (opcional)</label>
+                  <input id="inv-client-doc" type="text" maxlength="30" autocomplete="off">
+                </div>
+              </div>
+
+              <div class="admin-form__row">
+                <div class="field">
+                  <label for="inv-client-phone">Teléfono (opcional)</label>
+                  <input id="inv-client-phone" type="text" maxlength="40" autocomplete="off">
+                </div>
+                <div class="field">
+                  <label for="inv-client-email">Email (opcional)</label>
+                  <input id="inv-client-email" type="email" maxlength="120" autocomplete="off">
+                </div>
+              </div>
+
+              <div class="field">
+                <label for="inv-client-address">Dirección (opcional)</label>
+                <input id="inv-client-address" type="text" maxlength="160" autocomplete="off">
+              </div>
+
+              <div class="invoice-items">
+                <div class="invoice-items__head">
+                  <p class="mono-label" id="invoice-items-title">Conceptos</p>
+                  <div class="field invoice-items__picker">
+                    <label for="inv-add-service">Agregar servicio</label>
+                    <select id="inv-add-service">
+                      <option value="">Elegir servicio...</option>
+                    </select>
+                  </div>
+                </div>
+                <div class="invoice-items__list" id="invoice-items" role="group" aria-labelledby="invoice-items-title"></div>
+                <button class="btn btn--small" type="button" id="inv-add-item">Agregar concepto</button>
+              </div>
+
+              <div class="admin-form__row invoice-adjust">
+                <div class="field">
+                  <label for="inv-discount">Descuento ($)</label>
+                  <input id="inv-discount" type="number" min="0" step="0.01" inputmode="decimal" value="0">
+                </div>
+                <div class="field">
+                  <label for="inv-tax-rate">IVA (%)</label>
+                  <input id="inv-tax-rate" type="number" min="0" max="100" step="0.01" inputmode="decimal" value="0">
+                  <p class="field__hint">Dejalo en 0 si el precio ya incluye impuestos.</p>
+                </div>
+              </div>
+
+              <div class="field">
+                <label for="inv-notes">Notas y forma de pago (opcional)</label>
+                <textarea id="inv-notes" rows="3" maxlength="600" placeholder="Ej: Transferencia bancaria a 10 días. Gracias por elegir AlbusTech."></textarea>
+              </div>
+
+              <p class="form-error" id="invoice-error" role="alert" hidden></p>
+
+              <div class="invoice-form__actions">
+                <button class="btn btn--primary btn--small" type="submit" id="inv-save">Guardar factura</button>
+                <button class="btn btn--small" type="button" id="inv-new">Nueva factura</button>
+                <button class="btn btn--small" type="button" id="inv-duplicate" hidden>Duplicar</button>
+                <button class="btn btn--small btn--row" type="button" id="inv-delete" hidden>Eliminar</button>
+              </div>
+              <p class="fine-note invoice-save-status" id="inv-save-status" role="status" aria-live="polite"></p>
+            </form>
+          </section>
+
+          <section class="panel admin-section reveal invoice-preview-section" aria-labelledby="invoice-preview-title">
+            <span class="reg reg--tl" aria-hidden="true"></span>
+            <span class="reg reg--br" aria-hidden="true"></span>
+            <header class="admin-section__head">
+              <div class="admin-section__title">
+                <span class="admin-section__icon" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" focusable="false"><path d="M2.5 12s3.4-6 9.5-6 9.5 6 9.5 6-3.4 6-9.5 6-9.5-6-9.5-6z"></path><circle cx="12" cy="12" r="2.6"></circle></svg>
+                </span>
+                <div>
+                  <p class="mono-label">Lista para enviar</p>
+                  <h2 id="invoice-preview-title">Vista previa</h2>
+                </div>
+              </div>
+              <span class="mono-label invoice-preview__state" id="invoice-preview-state">Sin guardar</span>
+            </header>
+            <div class="invoice-preview__bar">
+              <button class="btn btn--primary btn--small" type="button" id="inv-download">Descargar PDF</button>
+              <p class="fine-note">Se abre el diálogo de impresión: elegí «Guardar como PDF».</p>
+            </div>
+            <div class="invoice-preview__stage" id="invoice-preview"></div>
+          </section>
+        </div>
+
+        <section class="panel admin-section reveal invoice-history-section" aria-labelledby="invoice-history-title">
+          <span class="reg reg--tl" aria-hidden="true"></span>
+          <span class="reg reg--br" aria-hidden="true"></span>
+          <header class="admin-section__head">
+            <div class="admin-section__title">
+              <span class="admin-section__icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" focusable="false"><path d="M4 5h16v15H4z"></path><path d="M8 9h8M8 13h8M8 17h5"></path></svg>
+              </span>
+              <div>
+                <p class="mono-label">Facturas guardadas</p>
+                <h2 id="invoice-history-title">Historial</h2>
+              </div>
+            </div>
+            <p class="mono-label invoice-history__count" id="invoice-history-count">0 facturas</p>
+          </header>
+          <p class="admin-section__intro">Tocá una factura para abrirla en el editor y la vista previa. Podés cambiarle el estado, corregir conceptos o descargarla de nuevo.</p>
+
+          <div class="invoice-history__toolbar">
+            <div class="field invoice-history__search">
+              <label for="invoice-history-search">Buscar</label>
+              <input id="invoice-history-search" type="search" placeholder="Número o cliente" autocomplete="off">
+            </div>
+            <div class="field">
+              <label for="invoice-history-status">Estado</label>
+              <select id="invoice-history-status">
+                <option value="todas">Todos</option>
+                <option value="emitida">Emitidas</option>
+                <option value="pagada">Pagadas</option>
+                <option value="anulada">Anuladas</option>
+              </select>
+            </div>
+          </div>
+
+          <p class="invoice-history__state" id="invoices-history-state" role="status">Cargando facturas...</p>
+          <div class="invoice-history__list" id="invoices-history-list"></div>
+          <div class="empty-state" id="invoices-history-empty" hidden>
+            <p class="empty-state__title" id="invoices-history-empty-title">Todavía no hay facturas</p>
+            <p id="invoices-history-empty-text">Armá la primera factura con el formulario de arriba y guardala para verla acá.</p>
+          </div>
+        </section>
+      </div>
+
     </section>
   </div>
 </main>
@@ -711,6 +911,7 @@
 <script type="module" src="assets/loyalty-admin.js?v=7"></script>
 <script type="module" src="assets/costs-admin.js?v=2"></script>
 <script type="module" src="assets/contact-admin.js?v=1"></script>
+<script type="module" src="assets/invoices-admin.js?v=1"></script>
 <script type="module" src="assets/fx.js?v=5"></script>
 </body>
 </html>

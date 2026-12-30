@@ -8,7 +8,7 @@ No tiene build ni dependencias: son archivos estáticos que hablan con Supabase 
 
 ```
 index.html                  Página pública
-admin.html                  Panel del taller (pestaña "Tarjetas" incluida)
+admin.html                  Panel del taller (pestañas "Tarjetas" y "Facturas" incluidas)
 tarjeta.html                Vista del cliente: su tarjeta de fidelización
 assets/
   styles.css                Sistema visual completo (sitio y panel)
@@ -16,6 +16,10 @@ assets/
   admin.js                  Lógica del panel: sesión, turnos, cierres, horarios
   loyalty-admin.js          Panel de tarjetas: clientes, sellos y beneficios
   loyalty-client.js         Vista del cliente: login y tarjeta
+  costs-admin.js            Panel de costos y precios por servicio
+  contact-admin.js          Editor de datos de contacto del sitio
+  invoices-admin.js         Panel de facturas: editor, vista previa e historial
+  invoice.css               Estilos del editor de facturas y de la hoja imprimible
   lib.js                    Fechas, estados y helpers de DOM
   config.js                 URL y clave publicable de Supabase
   logo.png                  Logo del taller
@@ -86,6 +90,7 @@ La sesión se guarda en `localStorage` y se renueva sola. Si el refresh token ve
 - **Servicios:** nombre, duración, precio y activo/inactivo. Un servicio inactivo deja de aparecer en el sitio pero no se borra.
 - **Horarios:** apertura, cierre y pausa por día de la semana.
 - **Tarjetas:** crear clientes con usuario/contraseña (solo admin), asignar nivel, marcar sellos y configurar los beneficios de cada nivel.
+- **Facturas:** armar facturas para clientes, previsualizarlas, descargarlas en PDF y guardarlas en el historial para consultarlas o editarlas.
 
 Los turnos cancelados no se borran: quedan como historial. Para liberar el horario alcanza con cancelarlos.
 
@@ -99,21 +104,18 @@ Los turnos cancelados no se borran: quedan como historial. Para liberar el horar
 
 El sello marcado se adapta de `albustechsello.svg` como SVG inline que hereda el color y el tono de pantalla de cada nivel (Dorado, Verde y Violeta) y del tema claro u oscuro.
 
+## Facturas
+
+- `/admin.html` → pestaña **Facturas**: el admin elige un cliente guardado (de Tarjetas o de Turnos) o completa los datos a mano, agrega conceptos con cantidad y precio, aplica descuento o IVA, guarda la factura y la descarga en PDF desde el diálogo de impresión del navegador.
+- Las facturas se guardan en Supabase (`public.invoices`) con una copia de los datos del cliente, los conceptos, los totales y los datos del emisor. Así el historial no cambia si después se actualizan Contacto o los servicios.
+- La tabla es solo para administradores: RLS con `public.is_admin()` y permisos únicamente para `authenticated`.
+- Es un comprobante simple para enviar al cliente. No emite comprobantes fiscales electrónicos ni se conecta con AFIP.
+
 ## Datos de contacto
 
-Teléfono, WhatsApp, email y dirección son **placeholders**: `[TELÉFONO]`, `[WHATSAPP]`, `[EMAIL]`, `[DIRECCIÓN]`. Están en `index.html`, en la sección `#contacto`.
+Teléfono, WhatsApp, email y dirección se editan desde `/admin.html` → pestaña **Contacto** y se guardan en `public.contact_settings`. El sitio público los lee de ahí; si un campo queda vacío se muestra como placeholder.
 
-No se inventaron datos. Cuando el cliente los pase, reemplazá el texto y convertí cada dato en un enlace real:
-
-```html
-<!-- Antes -->
-<dd><span class="placeholder">[TELÉFONO]</span></dd>
-
-<!-- Después -->
-<dd><a href="tel:+541100000000">+54 11 0000 0000</a></dd>
-```
-
-Para email usá `mailto:`, para WhatsApp `https://wa.me/5491100000000` y para la dirección un enlace a Google Maps o Apple Maps.
+Cuando el cliente pase los datos reales, el panel ya los publica en la sección `#contacto` con enlaces de teléfono, WhatsApp y email.
 
 ## Reglas de la agenda
 
