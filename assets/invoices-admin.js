@@ -14,6 +14,7 @@ let clients = [];
 let bookings = [];
 let services = [];
 let pricing = new Map();
+let tiers = [];
 let contact = {};
 let sources = [];
 let currentIssuer = {};
@@ -246,6 +247,13 @@ function showLoadError(message) {
   if (box) box.hidden = !message;
 }
 
+function showTierLoadError(message) {
+  const box = $('invoices-tiers-error');
+  const text = $('invoices-tiers-error-text');
+  if (text) text.textContent = message || '';
+  if (box) box.hidden = !message;
+}
+
 function setSaveStatus(message) {
   const node = $('inv-save-status');
   if (node) node.textContent = message || '';
@@ -287,6 +295,10 @@ function normalizeInvoice(row) {
       unit_price: Number(item && item.unit_price) || 0
     })),
     discount: Number(row && row.discount) || 0,
+    discount_type: row && row.discount_type === 'percent' ? 'percent' : 'amount',
+    discount_value: row && row.discount_value !== undefined && row.discount_value !== null
+      ? Number(row.discount_value) || 0
+      : Number(row && row.discount) || 0,
     tax_rate: Number(row && row.tax_rate) || 0,
     subtotal: Number(row && row.subtotal) || 0,
     total: Number(row && row.total) || 0,
@@ -386,25 +398,103 @@ function renderServiceOptions() {
   }
 }
 
+function tierDiscountEntries(discounts) {
+  if (!discounts || typeof discounts !== 'object') return [];
+  return Object.entries(discounts)
+    .map(([slot, value]) => ({ slot: Number(slot), label: String(value ?? '').trim() }))
+    .filter(entry => Number.isFinite(entry.slot) && entry.slot >= 1 && entry.label)
+    .sort((a, b) => a.slot - b.slot);
+}
+
+function renderTiersReference() {
+  const list = $('invoice-tiers');
+  const state = $('invoices-tiers-state');
+  if (!list) return;
+  const tierNames = { gold: 'Nivel 1 · Dorado', green: 'Nivel 2 · Verde', violet: 'Nivel 3 · Violeta' };
+  const order = { gold: 0, green: 1, violet: 2 };
+  const rows = Array.isArray(tiers) ? [...tiers] : [];
+  rows.sort((a, b) => {
+    const left = a && a.tier in order ? order[a.tier] : 99;
+    const right = b && b.tier in order ? order[b.tier] : 99;
+    return left - right;
+  });
+
+  if (!rows.length) {
+    list.innerHTML = '';
+    if (state) {
+      state.hidden = false;
+      state.textContent = 'No hay beneficios configurados en Tarjetas.';
+    }
+    return;
+  }
+
+  if (state) {
+    state.hidden = true;
+    state.textContent = '';
+  }
+  list.innerHTML = rows.map(tier => {
+    const key = String(tier.tier || '');
+    const name = tierNames[key] || String(tier.name || key || 'Nivel');
+    const entries = tierDiscountEntries(tier.discounts);
+    const benefits = entries.length
+      ? `<ul class="invoice-tier__list">${entries.map(entry => `
+          <li class="invoice-tier-benefit">
+            <span class="invoice-tier-benefit__stamp">Sello ${esc(entry.slot)}</span>
+            <span class="invoice-tier-benefit__value">${esc(entry.label)}</span>
+          </li>`).join('')}</ul>`
+      : '<p class="invoice-tier__empty">Sin beneficios configurados.</p>';
+    return `<article class="invoice-tier invoice-tier--${esc(key)}">
+      <div class="invoice-tier__head">
+        <h3 class="invoice-tier__name">${esc(name)}</h3>
+        <span class="tier-badge tier-badge--${esc(key)}">${esc(String(key || name).toUpperCase())}</span>
+      </div>
+      ${benefits}
+    </article>`;
+  }).join('');
+}
+
+function handleTiersFailure(error) {
+  tiers = [];
+  const list = $('invoice-tiers');
+  if (list) list.innerHTML = '';
+  const state = $('invoices-tiers-state');
+  if (state) {
+    state.hidden = true;
+    state.textContent = '';
+  }
+  showTierLoadError(`No pudimos cargar los descuentos por nivel. ${(error && error.message) || 'Revisá la conexión y probá de nuevo.'}`);
+}
+
 async function loadData() {
   if (loading) return;
   loading = true;
   showLoadError('');
+  showTierLoadError('');
   const historyState = $('invoices-history-state');
   if (historyState) {
     historyState.hidden = false;
     historyState.textContent = 'Cargando facturas...';
   }
+  const tierState = $('invoices-tiers-state');
+  if (tierState) {
+    tierState.hidden = false;
+    tierState.textContent = 'Cargando descuentos por nivel...';
+  }
+  const tierList = $('invoice-tiers');
+  if (tierList) tierList.innerHTML = '';
 
   const results = await Promise.allSettled([
-    api('invoices?select=id,number,issued_at,due_at,status,client_id,client_name,client_doc,client_email,client_phone,client_address,items,discount,tax_rate,subtotal,total,notes,issuer,created_at,updated_at&order=issued_at.desc,created_at.desc&limit=500'),
+    api('invoices?select=id,number,issued_at,due_at,status,client_id,client_name,client_doc,client_email,client_phone,client_address,items,discount,discount_type,discount_value,tax_rate,subtotal,total,notes,issuer,created_at,updated_at&order=issued_at.desc,created_at.desc&limit=500'),
     api('loyalty_clients?select=id,name,username,created_at&order=created_at.desc&limit=500'),
     api('bookings?select=id,customer_name,phone,email,day,created_at&order=created_at.desc&limit=1000'),
     api('services?select=id,name,price_note,active,sort_order&order=sort_order.asc'),
     api('service_pricing?select=service_id,price'),
-    api('contact_settings?select=phone,whatsapp,email,address&id=eq.1')
+    api('contact_settings?select=phone,whatsapp,email,address&id=eq.1'),
+    api('loyalty_tiers?select=tier,name,discounts&order=tier.asc')
   ]);
   loading = false;
+
+  const value = (index, fallback) => (results[index].status === 'fulfilled' ? results[index].value : fallback);
 
   if (results[0].status === 'rejected') {
     const error = results[0].reason || {};
@@ -415,11 +505,15 @@ async function loadData() {
     showLoadError(`No pudimos cargar las facturas. ${error.message || 'Revisá la conexión y probá de nuevo.'}`);
     const empty = $('invoices-history-empty');
     if (empty) empty.hidden = true;
+    if (results[6].status === 'fulfilled') {
+      tiers = Array.isArray(results[6].value) ? results[6].value : [];
+      renderTiersReference();
+    } else {
+      handleTiersFailure(results[6].reason);
+    }
     console.warn('invoices load', error.message || error);
     return;
   }
-
-  const value = (index, fallback) => (results[index].status === 'fulfilled' ? results[index].value : fallback);
 
   invoices = (Array.isArray(value(0, [])) ? value(0, []) : []).map(normalizeInvoice);
   clients = Array.isArray(value(1, [])) ? value(1, []) : [];
@@ -429,6 +523,12 @@ async function loadData() {
   const contactRows = value(5, []);
   const contactRow = Array.isArray(contactRows) ? contactRows[0] : contactRows;
   contact = contactRow && typeof contactRow === 'object' ? contactRow : {};
+  if (results[6].status === 'fulfilled') {
+    tiers = Array.isArray(results[6].value) ? results[6].value : [];
+    renderTiersReference();
+  } else {
+    handleTiersFailure(results[6].reason);
+  }
 
   loaded = true;
   buildSources();
@@ -533,9 +633,15 @@ function readDraft() {
     return sum + round2(quantity * price);
   }, 0));
 
+  const discountType = $('inv-discount-type')?.value === 'amount' ? 'amount' : 'percent';
   const discountRaw = parseDecimal($('inv-discount')?.value, 0);
   const taxRateRaw = parseDecimal($('inv-tax-rate')?.value, 0);
-  const discount = Number.isFinite(discountRaw) ? Math.max(0, Math.min(discountRaw, subtotal)) : 0;
+  let discount = 0;
+  if (Number.isFinite(discountRaw) && discountRaw >= 0) {
+    discount = discountType === 'percent'
+      ? round2(subtotal * Math.min(100, discountRaw) / 100)
+      : round2(Math.min(discountRaw, subtotal));
+  }
   const taxRate = Number.isFinite(taxRateRaw) ? Math.min(100, Math.max(0, taxRateRaw)) : 0;
   const taxable = round2(Math.max(0, subtotal - discount));
   const tax = round2(taxable * taxRate / 100);
@@ -554,6 +660,7 @@ function readDraft() {
     notes: ($('inv-notes')?.value || '').trim(),
     items,
     subtotal,
+    discountType,
     discountRaw,
     discount,
     taxRateRaw,
@@ -592,8 +699,12 @@ function validateDraft(draft) {
     if (!Number.isFinite(item.quantity) || item.quantity <= 0) return `La cantidad del concepto ${i + 1} tiene que ser mayor que 0.`;
     if (!Number.isFinite(item.unit_price) || item.unit_price < 0) return `El precio del concepto ${i + 1} tiene que ser 0 o mayor.`;
   }
-  if (!Number.isFinite(draft.discountRaw) || draft.discountRaw < 0) return 'El descuento tiene que ser 0 o mayor.';
-  if (draft.discountRaw > draft.subtotal) return 'El descuento no puede superar el subtotal.';
+  if (draft.discountType === 'percent') {
+    if (!Number.isFinite(draft.discountRaw) || draft.discountRaw < 0 || draft.discountRaw > 100) return 'El descuento porcentual tiene que estar entre 0 y 100.';
+  } else {
+    if (!Number.isFinite(draft.discountRaw) || draft.discountRaw < 0) return 'El descuento tiene que ser 0 o mayor.';
+    if (draft.discountRaw > draft.subtotal) return 'El descuento no puede superar el subtotal.';
+  }
   if (!Number.isFinite(draft.taxRateRaw) || draft.taxRateRaw < 0 || draft.taxRateRaw > 100) return 'El IVA tiene que estar entre 0 y 100.';
   if (draft.notes.length > 600) return 'Las notas no pueden superar los 600 caracteres.';
   return '';
@@ -658,7 +769,10 @@ function buildSheetHtml(draft) {
     `<div><dt>Subtotal</dt><dd>${esc(moneyText(draft.subtotal))}</dd></div>`
   ];
   if (draft.discount > 0) {
-    totalsRows.push(`<div><dt>Descuento</dt><dd>${esc(moneyText(-draft.discount))}</dd></div>`);
+    const label = draft.discountType === 'percent'
+      ? `Descuento (${esc(rateText(draft.discountRaw))}%)`
+      : 'Descuento';
+    totalsRows.push(`<div><dt>${label}</dt><dd>${esc(moneyText(-draft.discount))}</dd></div>`);
   }
   if (draft.taxRate > 0) {
     totalsRows.push(`<div><dt>IVA (${esc(rateText(draft.taxRate))}%)</dt><dd>${esc(moneyText(draft.tax))}</dd></div>`);
@@ -734,10 +848,39 @@ function buildSheetHtml(draft) {
   </article>`;
 }
 
+function updateDiscountUI(draft) {
+  const isPercent = draft.discountType === 'percent';
+  const label = $('inv-discount-label');
+  const input = $('inv-discount');
+  const hint = $('inv-discount-hint');
+  if (label) label.textContent = isPercent ? 'Descuento (%)' : 'Descuento ($)';
+  if (input) {
+    if (isPercent) input.max = '100';
+    else input.removeAttribute('max');
+  }
+  if (!hint) return;
+  if (!isPercent) {
+    hint.textContent = 'Se resta directamente del subtotal.';
+    return;
+  }
+  const pct = draft.discountRaw;
+  if (!Number.isFinite(pct) || pct < 0) {
+    hint.textContent = 'Ingresá un porcentaje entre 0 y 100.';
+  } else if (pct > 100) {
+    hint.textContent = 'El porcentaje tiene que estar entre 0 y 100.';
+  } else if (pct > 0 && draft.subtotal > 0) {
+    hint.textContent = `${rateText(pct)}% de ${moneyText(draft.subtotal)} = ${moneyText(draft.discount)}.`;
+  } else {
+    hint.textContent = 'Se calcula sobre el subtotal de los conceptos.';
+  }
+}
+
 function renderPreview() {
   const stage = $('invoice-preview');
   if (!stage) return;
-  stage.innerHTML = buildSheetHtml(readDraft());
+  const draft = readDraft();
+  stage.innerHTML = buildSheetHtml(draft);
+  updateDiscountUI(draft);
 }
 
 function markDirty() {
@@ -779,7 +922,8 @@ function setFormFromInvoice(data) {
   $('inv-client-phone').value = data.client_phone || '';
   $('inv-client-email').value = data.client_email || '';
   $('inv-client-address').value = data.client_address || '';
-  $('inv-discount').value = inputNumber(data.discount);
+  $('inv-discount-type').value = data.discount_type === 'percent' ? 'percent' : 'amount';
+  $('inv-discount').value = inputNumber(data.discount_value !== undefined && data.discount_value !== null ? data.discount_value : data.discount);
   $('inv-tax-rate').value = inputNumber(data.tax_rate);
   $('inv-notes').value = data.notes || '';
   const items = Array.isArray(data.items) && data.items.length
@@ -845,6 +989,8 @@ function initNewInvoice() {
     client_address: '',
     items: [blankItem()],
     discount: 0,
+    discount_type: 'percent',
+    discount_value: 0,
     tax_rate: 0,
     notes: ''
   });
@@ -1006,6 +1152,8 @@ function invoicePayload(draft) {
       unit_price: round2(item.unit_price)
     })),
     discount: round2(draft.discount),
+    discount_type: draft.discountType,
+    discount_value: round2(draft.discountRaw),
     tax_rate: round2(draft.taxRate),
     subtotal: round2(draft.subtotal),
     total: round2(draft.total),
@@ -1091,7 +1239,9 @@ async function onDuplicate() {
     client_email: draft.client_email,
     client_address: draft.client_address,
     items: draft.items.length ? draft.items : [blankItem()],
-    discount: draft.discountRaw,
+    discount: draft.discount,
+    discount_type: draft.discountType,
+    discount_value: draft.discountRaw,
     tax_rate: draft.taxRateRaw,
     notes: draft.notes
   });
@@ -1262,7 +1412,7 @@ async function onHistoryClick(event) {
 function buildPrintDocument(draft, sheetHtml) {
   const base = document.baseURI;
   const styles = new URL('assets/styles.css?v=4', base).href;
-  const invoiceStyles = new URL('assets/invoice.css?v=1', base).href;
+  const invoiceStyles = new URL('assets/invoice.css?v=2', base).href;
   const title = `Factura ${draft.number} - ${draft.client_name}`;
   return `<!doctype html>
 <html lang="es">
@@ -1406,6 +1556,9 @@ function wire() {
 
   const retry = $('invoices-retry');
   if (retry) retry.addEventListener('click', loadData);
+
+  const tiersRetry = $('invoices-tiers-retry');
+  if (tiersRetry) tiersRetry.addEventListener('click', loadData);
 
   const historyList = $('invoices-history-list');
   if (historyList) historyList.addEventListener('click', onHistoryClick);

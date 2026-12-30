@@ -107,6 +107,8 @@ El sello marcado se adapta de `albustechsello.svg` como SVG inline que hereda el
 ## Facturas
 
 - `/admin.html` → pestaña **Facturas**: el admin elige un cliente guardado (de Tarjetas o de Turnos) o completa los datos a mano, agrega conceptos con cantidad y precio, aplica descuento o IVA, guarda la factura y la descarga en PDF desde el diálogo de impresión del navegador.
+- El descuento se puede cargar como porcentaje o como monto fijo. La factura guarda el tipo y el valor ingresado, además del monto calculado que se resta del subtotal.
+- Debajo del historial se muestran los beneficios vigentes por nivel y sello, leídos de `loyalty_tiers` (la misma configuración de la pestaña **Tarjetas**).
 - Las facturas se guardan en Supabase (`public.invoices`) con una copia de los datos del cliente, los conceptos, los totales y los datos del emisor. Así el historial no cambia si después se actualizan Contacto o los servicios.
 - La tabla es solo para administradores: RLS con `public.is_admin()` y permisos únicamente para `authenticated`.
 - Es un comprobante simple para enviar al cliente. No emite comprobantes fiscales electrónicos ni se conecta con AFIP.
