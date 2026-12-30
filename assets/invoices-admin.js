@@ -411,6 +411,7 @@ function renderTiersReference() {
   const state = $('invoices-tiers-state');
   if (!list) return;
   const tierNames = { gold: 'Nivel 1 · Dorado', green: 'Nivel 2 · Verde', violet: 'Nivel 3 · Violeta' };
+  const tierBadges = { gold: 'Dorado', green: 'Verde', violet: 'Violeta' };
   const order = { gold: 0, green: 1, violet: 2 };
   const rows = Array.isArray(tiers) ? [...tiers] : [];
   rows.sort((a, b) => {
@@ -446,7 +447,7 @@ function renderTiersReference() {
     return `<article class="invoice-tier invoice-tier--${esc(key)}">
       <div class="invoice-tier__head">
         <h3 class="invoice-tier__name">${esc(name)}</h3>
-        <span class="tier-badge tier-badge--${esc(key)}">${esc(String(key || name).toUpperCase())}</span>
+        <span class="tier-badge tier-badge--${esc(key)}">${esc(tierBadges[key] || name)}</span>
       </div>
       ${benefits}
     </article>`;
@@ -638,9 +639,11 @@ function readDraft() {
   const taxRateRaw = parseDecimal($('inv-tax-rate')?.value, 0);
   let discount = 0;
   if (Number.isFinite(discountRaw) && discountRaw >= 0) {
-    discount = discountType === 'percent'
-      ? round2(subtotal * Math.min(100, discountRaw) / 100)
-      : round2(Math.min(discountRaw, subtotal));
+    if (discountType === 'percent') {
+      if (discountRaw <= 100) discount = round2(subtotal * discountRaw / 100);
+    } else {
+      discount = round2(Math.min(discountRaw, subtotal));
+    }
   }
   const taxRate = Number.isFinite(taxRateRaw) ? Math.min(100, Math.max(0, taxRateRaw)) : 0;
   const taxable = round2(Math.max(0, subtotal - discount));
