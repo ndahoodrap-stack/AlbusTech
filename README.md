@@ -59,7 +59,7 @@ Las migraciones ya están aplicadas en el proyecto remoto. Para volver a aplicar
 
 ```powershell
 supabase link --project-ref pwftdebojimlwgvdfcid
-supabase db push --remote --password "<password-de-la-base>" --yes
+supabase --yes db query --remote --file supabase/migrations/<archivo>.sql
 ```
 
 Cada cambio nuevo va en un archivo aparte dentro de `supabase/migrations/`. No edites una migración que ya se aplicó.
@@ -87,12 +87,21 @@ La sesión se guarda en `localStorage` y se renueva sola. Si el refresh token ve
 - **Turnos:** confirmar, completar, cancelar y reabrir. Los filtros son estado, fechas y búsqueda por nombre, teléfono, email o código.
 - **Cierres:** bloquean un día completo aunque el horario habitual esté abierto.
 - **Bloqueos:** cortan una franja de un día (un trámite, un retiro, una reparación larga).
-- **Servicios:** nombre, duración, precio y activo/inactivo. Un servicio inactivo deja de aparecer en el sitio pero no se borra.
+- **Servicios:** nombre, duración, precio y activo/inactivo, agrupados por categoría. Un servicio inactivo deja de aparecer en el sitio pero no se borra.
+- **Costos:** costo interno y precio base por servicio para calcular el margen. En los servicios con rango de precios, editar solo el costo conserva el rango público; si se cambia el precio base, la nota pública pasa a mostrar ese valor.
 - **Horarios:** apertura, cierre y pausa por día de la semana.
 - **Tarjetas:** crear clientes con usuario/contraseña (solo admin), asignar nivel, marcar sellos y configurar los beneficios de cada nivel.
 - **Facturas:** armar facturas para clientes, previsualizarlas, descargarlas en PDF y guardarlas en el historial para consultarlas o editarlas.
 
 Los turnos cancelados no se borran: quedan como historial. Para liberar el horario alcanza con cancelarlos.
+
+## Servicios y costos
+
+- La lista de precios del taller vive en `public.services` (categoría, nombre, descripción, duración, nota de precio y orden) y se muestra agrupada por categoría en la página principal y en la agenda.
+- `public.service_pricing` guarda el precio base y el costo interno de cada servicio. El precio público con rango vive en `services.price_note`; el precio base se usa como tramo mínimo para la calculadora de costos y para las facturas.
+- La migración `20270102120000_lista_precios_servicios.sql` carga la lista de precios del 29-12-2026 con las categorías Diagnóstico, Software, Mantenimiento, Hardware, Datos, Consolas, A domicilio y Otros. Los seis servicios genéricos anteriores quedan inactivos como legado para no romper reservas históricas.
+- **Otros** es el servicio comodín para trabajos fuera de la lista: se puede reservar desde la agenda y pide una descripción obligatoria de lo que necesita el cliente.
+- La sección pública muestra las condiciones del presupuesto (mano de obra orientativa, repuestos aparte, presupuesto previo, viáticos, validez de 7 días, garantía de 1 mes y variaciones por cliente o sellos).
 
 ## Tarjetas de fidelización
 
@@ -130,7 +139,7 @@ Cuando el cliente pase los datos reales, el panel ya los publica en la sección 
 - Estados de un día: Disponible, Pendiente, Ocupado, Cerrado.
 - Un cierre gana sobre el horario habitual; un bloqueo gana sobre los slots de esa franja.
 
-Las duraciones y los nombres de los servicios son datos semilla editables. No son una promesa cerrada del taller.
+Las duraciones, los nombres y los precios de los servicios son datos semilla editables desde el panel. No son una promesa cerrada del taller.
 
 ## Movimiento y accesibilidad
 

@@ -1096,6 +1096,33 @@ html[data-motion="full"] .admin-body .booking-card.is-highlight {
 /* Servicios --------------------------------------------------------- */
 
 .admin-body .services-editor { display: grid; gap: .75rem; margin-top: 1rem; }
+.admin-body .services-group__head,
+.admin-body .costs-group__head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: .75rem;
+  margin-top: .65rem;
+  padding-bottom: .35rem;
+  border-bottom: 1px solid var(--line);
+}
+.admin-body .services-editor > .services-group__head:first-child,
+.admin-body .costs-list > .costs-group__head:first-child { margin-top: 0; }
+.admin-body .services-group__head .mono-label,
+.admin-body .costs-group__head .mono-label {
+  color: var(--cyan-soft);
+  font-size: .625rem;
+  letter-spacing: .14em;
+  text-transform: uppercase;
+}
+.admin-body .services-group__count {
+  font-family: var(--font-mono);
+  font-size: .58rem;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  color: var(--ink-3);
+  white-space: nowrap;
+}
 .admin-body .service-editor {
   display: block;
   padding: .95rem 1rem;
@@ -2153,6 +2180,30 @@ html[data-motion="reduced"] .admin-body .reveal { opacity: 1; translate: none; }
 .admin-body .cost-row__summary span:last-child { font-family: var(--font-mono); font-size: .58rem; letter-spacing: .05em; color: var(--ink-3); }
 .admin-body .cost-row__save { min-width: 90px; }
 .admin-body .cost-row__note { margin: .45rem 0 0; font-family: var(--font-mono); font-size: .58rem; color: var(--ink-3); }
+.admin-body .costs-conditions {
+  margin-top: 1rem;
+  padding: .7rem .85rem;
+  border: 1px solid var(--line);
+  background: color-mix(in srgb, var(--surface) 72%, transparent);
+  font-size: .75rem;
+  color: var(--ink-3);
+}
+.admin-body .costs-conditions summary {
+  cursor: pointer;
+  font-family: var(--font-mono);
+  font-size: .625rem;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+  color: var(--ink-2);
+}
+.admin-body .costs-conditions ul {
+  display: grid;
+  gap: .35rem;
+  margin: .65rem 0 0;
+  padding-left: 1rem;
+  list-style: disc;
+}
+.admin-body .costs-conditions li { line-height: 1.5; }
 
 .admin-body .costs-calculator { border-top: 0; padding-top: 0; }
 .admin-body .costs-calculator .field { margin-bottom: .75rem; }

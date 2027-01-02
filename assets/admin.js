@@ -468,7 +468,7 @@ async function loadAll(announce = false) {
 
   const tasks = {
     bookings: api('/bookings?select=id,code,day,start_time,end_time,customer_name,phone,email,notes,status,service_id,created_at,services(name,duration_min)&order=day.asc,start_time.asc&limit=1000'),
-    services: api('/services?select=id,slug,name,description,duration_min,price_note,active,sort_order&order=sort_order.asc'),
+    services: api('/services?select=id,slug,name,description,duration_min,price_note,category,active,sort_order&order=sort_order.asc'),
     closures: api('/closures?select=id,day,reason&order=day.asc'),
     blocks: api('/time_blocks?select=id,day,start_time,end_time,reason&order=day.asc,start_time.asc'),
     hours: api('/business_hours?select=weekday,is_open,open_time,close_time,break_start,break_end&order=weekday.asc'),
@@ -1005,7 +1005,23 @@ function renderServices() {
     return;
   }
 
+  const categoryCounts = new Map();
+  state.services.forEach(service => {
+    const category = String(service.category || 'General').trim() || 'General';
+    categoryCounts.set(category, (categoryCounts.get(category) || 0) + 1);
+  });
+  let lastCategory = '';
+
   state.services.forEach((service, index) => {
+    const category = String(service.category || 'General').trim() || 'General';
+    if (category !== lastCategory) {
+      const count = categoryCounts.get(category) || 0;
+      dom.servicesList.appendChild(el('div', { class: 'services-group__head' }, [
+        el('p', { class: 'mono-label', text: category }),
+        el('span', { class: 'services-group__count', text: `${count} ${count === 1 ? 'servicio' : 'servicios'}` })
+      ]));
+      lastCategory = category;
+    }
     const form = el('form', {
       class: 'service-editor reveal',
       style: `--reveal-delay:${Math.min(index, 6) * 35}ms`,
@@ -1040,7 +1056,7 @@ function renderServices() {
             maxlength: '80',
             required: true
           }),
-          el('p', { class: 'service-editor__slug', text: `slug: ${service.slug}` })
+          el('p', { class: 'service-editor__slug', text: `${category} · slug: ${service.slug}` })
         ])
       ]),
       activeLabel

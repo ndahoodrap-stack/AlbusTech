@@ -15,6 +15,7 @@ const state = {
   viewMonth: 0,
   services: [],
   service: null,
+  category: '',
   selectedDay: null,
   selectedTime: null,
   slots: null
@@ -262,14 +263,14 @@ function cacheDom() {
   const ids = [
     'theme-toggle', 'nav-toggle', 'primary-nav',
     'today-title', 'today-stamp', 'today-note', 'next-days',
-    'service-list', 'services-error', 'service-chips',
+    'service-list', 'services-error', 'service-categories', 'service-chips',
     'cal-title', 'cal-prev', 'cal-next', 'cal-today', 'cal-days', 'cal-progress', 'calendar-error',
     'day-kicker', 'day-title', 'day-stamp', 'slots-wrap', 'live-status',
     'hours-table', 'hours-error',
     'booking-modal', 'booking-form', 'booking-form-view', 'booking-success', 'booking-summary',
     'booking-close', 'booking-cancel',
     'bk-name', 'bk-phone', 'bk-email', 'bk-notes',
-    'bk-name-error', 'bk-phone-error', 'bk-email-error', 'bk-form-error',
+    'bk-name-error', 'bk-phone-error', 'bk-email-error', 'bk-notes-error', 'bk-form-error',
     'bk-accept', 'bk-submit'
   ];
   ids.forEach(id => {
@@ -366,6 +367,14 @@ function wireInterface() {
     });
   }
 
+  if (dom.serviceCategories) {
+    dom.serviceCategories.addEventListener('click', event => {
+      const button = event.target.closest('button[data-category]');
+      if (!button) return;
+      selectCategory(button.dataset.category);
+    });
+  }
+
   if (dom.serviceChips) {
     dom.serviceChips.addEventListener('click', event => {
       const button = event.target.closest('button[data-service]');
@@ -444,23 +453,42 @@ function goToday() {
 /* Servicios                                                           */
 /* ------------------------------------------------------------------ */
 
+function serviceCategory(service) {
+  const category = service && typeof service.category === 'string' ? service.category.trim() : '';
+  return category || 'Otros';
+}
+
+function groupServices(list) {
+  const groups = new Map();
+  (list || []).forEach(service => {
+    const category = serviceCategory(service);
+    if (!groups.has(category)) groups.set(category, []);
+    groups.get(category).push(service);
+  });
+  return Array.from(groups, ([category, services]) => ({ category, services }));
+}
+
 async function loadServices(force = false) {
   if (force && dom.serviceList) {
-    dom.serviceList.innerHTML = '<li class="service-skel" aria-hidden="true"></li><li class="service-skel" aria-hidden="true"></li><li class="service-skel" aria-hidden="true"></li>';
+    dom.serviceList.innerHTML = '<li class="service-group"><ol class="service-group__grid"><li class="service-skel" aria-hidden="true"></li><li class="service-skel" aria-hidden="true"></li><li class="service-skel" aria-hidden="true"></li><li class="service-skel" aria-hidden="true"></li></ol></li>';
   }
   hide(dom.servicesError);
   try {
-    const rows = await restGet('/services?select=id,slug,name,description,duration_min,price_note,sort_order&active=eq.true&order=sort_order.asc');
+    const rows = await restGet('/services?select=id,slug,name,description,duration_min,price_note,category,sort_order&active=eq.true&order=sort_order.asc');
     state.services = Array.isArray(rows) ? rows : [];
-    renderServices();
-    renderServiceChips();
     if (state.services.length) {
       const keep = state.service && state.services.find(service => service.id === state.service.id);
       state.service = keep || state.services[0];
+      state.category = serviceCategory(state.service);
+      renderServices();
+      renderServiceChips();
       updateChips();
       if (state.selectedDay) loadDaySlots();
     } else {
       state.service = null;
+      state.category = '';
+      renderServices();
+      renderServiceChips();
       if (dom.serviceList) {
         dom.serviceList.innerHTML = '';
         dom.serviceList.appendChild(el('li', { class: 'empty-state' }, [
@@ -472,6 +500,7 @@ async function loadServices(force = false) {
   } catch (error) {
     state.services = [];
     state.service = null;
+    state.category = '';
     if (dom.serviceList) {
       dom.serviceList.innerHTML = '';
       dom.serviceList.appendChild(el('li', { class: 'empty-state' }, [
@@ -479,6 +508,7 @@ async function loadServices(force = false) {
         el('p', { text: 'Revisá la conexión y volvé a intentar.' })
       ]));
     }
+    renderServiceCategories();
     if (dom.serviceChips) dom.serviceChips.innerHTML = '<span class="chip chip--ghost">Sin servicios cargados</span>';
     show(dom.servicesError);
     if (state.selectedDay) renderSlotsError(error);
@@ -489,37 +519,76 @@ function renderServices() {
   if (!dom.serviceList) return;
   dom.serviceList.innerHTML = '';
   const fragment = document.createDocumentFragment();
-  state.services.forEach((service, index) => {
-    const row = el('li', { class: 'service-row' }, [
-      el('p', { class: 'service-row__index mono', text: String(index + 1).padStart(2, '0') }),
-      el('div', { class: 'service-row__body' }, [
-        el('h3', { class: 'service-row__title', text: service.name }),
-        el('p', { class: 'service-row__desc', text: service.description || '' })
+  let index = 0;
+  groupServices(state.services).forEach(group => {
+    const grid = el('ol', { class: 'service-group__grid' });
+    group.services.forEach(service => {
+      index += 1;
+      grid.appendChild(el('li', { class: 'service-row' }, [
+        el('p', { class: 'service-row__index mono', text: String(index).padStart(2, '0') }),
+        el('div', { class: 'service-row__body' }, [
+          el('h3', { class: 'service-row__title', text: service.name }),
+          el('p', { class: 'service-row__desc', text: service.description || '' })
+        ]),
+        el('div', { class: 'service-row__meta' }, [
+          el('span', { text: durationLabel(service.duration_min) }),
+          el('span', { class: 'is-price', text: service.price_note || 'Consultar' })
+        ]),
+        el('button', {
+          class: 'btn btn--row',
+          type: 'button',
+          dataset: { service: service.id },
+          'aria-label': `Reservar ${service.name}`
+        }, 'Reservar')
+      ]));
+    });
+    fragment.appendChild(el('li', { class: 'service-group' }, [
+      el('div', { class: 'service-group__head' }, [
+        el('p', { class: 'mono-label', text: group.category }),
+        el('span', { class: 'service-group__count', text: `${group.services.length} ${group.services.length === 1 ? 'servicio' : 'servicios'}` })
       ]),
-      el('div', { class: 'service-row__meta' }, [
-        el('span', { text: durationLabel(service.duration_min) }),
-        el('span', { class: 'is-price', text: service.price_note || 'Consultar' })
-      ]),
-      el('button', {
-        class: 'btn btn--row',
-        type: 'button',
-        dataset: { service: service.id },
-        'aria-label': `Reservar ${service.name}`
-      }, 'Reservar')
-    ]);
-    fragment.appendChild(row);
+      grid
+    ]));
   });
   dom.serviceList.appendChild(fragment);
 }
 
+function renderServiceCategories() {
+  if (!dom.serviceCategories) return;
+  dom.serviceCategories.innerHTML = '';
+  const groups = groupServices(state.services);
+  if (!groups.length) {
+    dom.serviceCategories.hidden = true;
+    return;
+  }
+  dom.serviceCategories.hidden = false;
+  groups.forEach(group => {
+    dom.serviceCategories.appendChild(el('button', {
+      class: 'chip chip--cat',
+      type: 'button',
+      dataset: { category: group.category },
+      'aria-pressed': String(group.category === state.category)
+    }, [
+      el('span', { text: group.category }),
+      el('span', { class: 'chip__dur', text: String(group.services.length) })
+    ]));
+  });
+}
+
 function renderServiceChips() {
+  renderServiceCategories();
   if (!dom.serviceChips) return;
   dom.serviceChips.innerHTML = '';
   if (!state.services.length) {
     dom.serviceChips.appendChild(el('span', { class: 'chip chip--ghost', text: 'Sin servicios cargados' }));
     return;
   }
-  state.services.forEach(service => {
+  const visible = state.services.filter(service => serviceCategory(service) === state.category);
+  if (!visible.length) {
+    dom.serviceChips.appendChild(el('span', { class: 'chip chip--ghost', text: 'Elegí una categoría' }));
+    return;
+  }
+  visible.forEach(service => {
     const button = el('button', {
       class: 'chip',
       type: 'button',
@@ -535,6 +604,11 @@ function renderServiceChips() {
 }
 
 function updateChips() {
+  if (dom.serviceCategories) {
+    dom.serviceCategories.querySelectorAll('button[data-category]').forEach(button => {
+      button.setAttribute('aria-pressed', String(button.dataset.category === state.category));
+    });
+  }
   if (!dom.serviceChips) return;
   dom.serviceChips.querySelectorAll('button[data-service]').forEach(button => {
     const active = state.service && button.dataset.service === state.service.id;
@@ -542,12 +616,28 @@ function updateChips() {
   });
 }
 
+function selectCategory(category) {
+  if (!category || category === state.category) return;
+  const first = state.services.find(service => serviceCategory(service) === category);
+  if (!first) return;
+  state.category = category;
+  state.service = first;
+  state.selectedTime = null;
+  renderServiceChips();
+  updateChips();
+  if (state.selectedDay) loadDaySlots();
+  announce(`Categoría ${category}. Servicio elegido: ${first.name}.`);
+}
+
 function selectService(id) {
   const service = state.services.find(item => item.id === id);
   if (!service) return;
-  if (state.service && state.service.id === service.id) return;
+  const categoryChanged = state.category !== serviceCategory(service);
+  if (state.service && state.service.id === service.id && !categoryChanged) return;
   state.service = service;
+  state.category = serviceCategory(service);
   state.selectedTime = null;
+  if (categoryChanged) renderServiceChips();
   updateChips();
   if (state.selectedDay) loadDaySlots();
   announce(`Servicio elegido: ${service.name}.`);
@@ -931,8 +1021,40 @@ function bookingFields() {
         if (!text) return '';
         return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(text) ? '' : 'Revisá el email o dejalo vacío.';
       }
+    },
+    {
+      key: 'notes',
+      input: dom.bkNotes,
+      error: dom.bkNotesError,
+      validate(value) {
+        if (!state.service || state.service.slug !== 'otros') return '';
+        return value.trim().length >= 5
+          ? ''
+          : 'Contanos brevemente qué necesitás para poder presupuestar.';
+      }
     }
   ];
+}
+
+function syncBookingServiceCopy() {
+  const isOther = Boolean(state.service && state.service.slug === 'otros');
+  const label = document.querySelector('label[for="bk-notes"]');
+  const hint = document.getElementById('bk-notes-hint');
+  if (label) {
+    label.innerHTML = isOther
+      ? 'Contanos qué necesitás <span class="fine-note">(obligatorio)</span>'
+      : 'Qué traés <span class="fine-note">(opcional)</span>';
+  }
+  if (dom.bkNotes) {
+    dom.bkNotes.placeholder = isOther
+      ? 'Ej: Quiero cambiarle la batería y la pantalla a una notebook Lenovo.'
+      : '';
+  }
+  if (hint) {
+    hint.textContent = isOther
+      ? 'Describí el equipo y lo que necesitás para que podamos presupuestarlo.'
+      : 'Marca, modelo y una línea sobre la falla. Ayuda a preparar el diagnóstico.';
+  }
 }
 
 function showBookingFieldError(field, message) {
@@ -1003,6 +1125,7 @@ function resetBookingModal() {
   clearBookingErrors();
   if (dom.bookingSummary) dom.bookingSummary.innerHTML = '';
   if (dom.bookingFormView) dom.bookingFormView.hidden = false;
+  syncBookingServiceCopy();
   if (dom.bookingSuccess) {
     dom.bookingSuccess.hidden = true;
     dom.bookingSuccess.innerHTML = '';
@@ -1025,6 +1148,7 @@ function openBookingModal() {
     dom.bookingSuccess.innerHTML = '';
   }
   if (dom.bookingFormView) dom.bookingFormView.hidden = false;
+  syncBookingServiceCopy();
 
   if (dom.bookingSummary) {
     dom.bookingSummary.innerHTML = '';

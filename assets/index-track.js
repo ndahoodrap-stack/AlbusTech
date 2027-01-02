@@ -120,7 +120,9 @@ if (rail) {
 
   rail.addEventListener('wheel', event => {
     if (event.ctrlKey || Math.abs(event.deltaX) > Math.abs(event.deltaY)) return;
-    const scroller = scrollableInside(event.target);
+    const stage = event.target instanceof Element ? event.target.closest('.stage') : null;
+    const scroller = scrollableInside(event.target)
+      || (stage && stage.scrollHeight > stage.clientHeight + 2 ? stage : null);
     if (scroller) {
       const atTop = scroller.scrollTop <= 0;
       const atBottom = scroller.scrollTop + scroller.clientHeight >= scroller.scrollHeight - 2;

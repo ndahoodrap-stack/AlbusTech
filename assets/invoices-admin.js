@@ -488,7 +488,7 @@ async function loadData() {
     api('invoices?select=id,number,issued_at,due_at,status,client_id,client_name,client_doc,client_email,client_phone,client_address,items,discount,discount_type,discount_value,tax_rate,subtotal,total,notes,issuer,created_at,updated_at&order=issued_at.desc,created_at.desc&limit=500'),
     api('loyalty_clients?select=id,name,username,created_at&order=created_at.desc&limit=500'),
     api('bookings?select=id,customer_name,phone,email,day,created_at&order=created_at.desc&limit=1000'),
-    api('services?select=id,name,price_note,active,sort_order&order=sort_order.asc'),
+    api('services?select=id,name,price_note,active,sort_order&active=eq.true&order=sort_order.asc'),
     api('service_pricing?select=service_id,price'),
     api('contact_settings?select=phone,whatsapp,email,address&id=eq.1'),
     api('loyalty_tiers?select=tier,name,discounts&order=tier.asc')

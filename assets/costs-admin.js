@@ -170,17 +170,22 @@ function showLoadError(message) {
 /* ------------------------------------------------------------------ */
 
 function getPricingForService(service) {
+  const fallbackPrice = parseMoneyText(service.price_note);
   const row = pricing.get(service.id);
   if (row) {
-    return { price: Math.max(0, num(row.price)), cost: Math.max(0, num(row.cost)) };
+    const rowPrice = Math.max(0, num(row.price));
+    return {
+      price: rowPrice > 0 ? rowPrice : fallbackPrice,
+      cost: Math.max(0, num(row.cost))
+    };
   }
-  return { price: parseMoneyText(service.price_note), cost: 0 };
+  return { price: fallbackPrice, cost: 0 };
 }
 
 async function loadCosts() {
   try {
     const [loadedServices, loadedPricing] = await Promise.all([
-      api('services?select=id,slug,name,duration_min,price_note,active,sort_order&order=sort_order.asc'),
+      api('services?select=id,slug,name,duration_min,price_note,active,sort_order,category&active=eq.true&order=sort_order.asc'),
       api('service_pricing?select=service_id,price,cost')
     ]);
     services = Array.isArray(loadedServices) ? loadedServices : [];
@@ -210,25 +215,42 @@ function renderCosts() {
   }
   if (empty) empty.hidden = true;
 
+  const categoryCounts = new Map();
+  services.forEach(service => {
+    const category = String(service.category || 'General').trim() || 'General';
+    categoryCounts.set(category, (categoryCounts.get(category) || 0) + 1);
+  });
+  let lastCategory = '';
+
   services.forEach((service, index) => {
+    const category = String(service.category || 'General').trim() || 'General';
+    if (category !== lastCategory) {
+      const count = categoryCounts.get(category) || 0;
+      const head = document.createElement('div');
+      head.className = 'costs-group__head';
+      head.innerHTML = `<p class="mono-label">${esc(category)}</p><span class="services-group__count">${count} ${count === 1 ? 'servicio' : 'servicios'}</span>`;
+      list.appendChild(head);
+      lastCategory = category;
+    }
     const { price, cost } = getPricingForService(service);
     const priceId = `cost-price-${index}`;
     const costId = `cost-cost-${index}`;
     const form = document.createElement('form');
     form.className = 'cost-row reveal';
     form.dataset.id = service.id;
+    form.dataset.initialPrice = String(price);
     form.noValidate = true;
     form.innerHTML = `
       <div class="cost-row__head">
         <div class="cost-row__title">
           <strong>${esc(service.name)}</strong>
-          <span>${esc(service.slug)} · ${esc(service.duration_min)} min · ${service.active ? 'Activo' : 'Inactivo'}</span>
+          <span>${esc(category)} · ${esc(service.slug)} · ${esc(service.duration_min)} min · ${service.active ? 'Activo' : 'Inactivo'}</span>
         </div>
         <button class="btn btn--small btn--primary cost-row__save" type="submit">Guardar</button>
       </div>
       <div class="cost-row__grid">
         <div class="field">
-          <label for="${priceId}">Precio de venta ($)</label>
+          <label for="${priceId}">Precio base ($)</label>
           <input id="${priceId}" name="price" type="number" min="0" step="0.01" inputmode="decimal" value="${price}">
         </div>
         <div class="field">
@@ -290,16 +312,24 @@ async function onSavePricing(event) {
     const saved = Array.isArray(rows) ? rows[0] : rows;
     pricing.set(service.id, saved || { service_id: service.id, price, cost });
 
-    const note = price > 0 ? moneyText(price) : 'Consultar';
-    await api(`services?id=eq.${encodeURIComponent(service.id)}`, {
-      method: 'PATCH',
-      prefer: 'return=minimal',
-      body: { price_note: note }
-    });
-    service.price_note = note;
-    document.dispatchEvent(new CustomEvent('alubstech:service-price-updated', {
-      detail: { id: service.id, priceNote: note }
-    }));
+    const currentNote = String(service.price_note || '').trim();
+    const initialPrice = num(form.dataset.initialPrice, NaN);
+    const priceChanged = !Number.isFinite(initialPrice) || Math.abs(price - initialPrice) > 0.004;
+    let note = currentNote;
+    if (!note || priceChanged) note = price > 0 ? moneyText(price) : 'Consultar';
+
+    if (note !== currentNote) {
+      await api(`services?id=eq.${encodeURIComponent(service.id)}`, {
+        method: 'PATCH',
+        prefer: 'return=minimal',
+        body: { price_note: note }
+      });
+      service.price_note = note;
+      document.dispatchEvent(new CustomEvent('alubstech:service-price-updated', {
+        detail: { id: service.id, priceNote: note }
+      }));
+    }
+    form.dataset.initialPrice = String(price);
 
     const noteLine = form.querySelector('.cost-row__note');
     if (noteLine) noteLine.textContent = `Precio público actual: ${note}`;

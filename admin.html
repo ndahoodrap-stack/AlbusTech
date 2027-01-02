@@ -11,7 +11,7 @@
 <link rel="preload" href="assets/fonts/archivo-var-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="assets/fonts/plexmono-400-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="assets/styles.css?v=3">
-<link rel="stylesheet" href="assets/panel.css?v=6">
+<link rel="stylesheet" href="assets/panel.css?v=7">
 <link rel="stylesheet" href="assets/invoice.css?v=2">
 <script>
   (function () {
@@ -348,7 +348,7 @@
               </div>
             </div>
           </header>
-          <p class="admin-section__intro">La duración define cuánto ocupa cada turno en la agenda. Los servicios no se borran: se desactivan para que dejen de aparecer en el sitio.</p>
+          <p class="admin-section__intro">Los servicios están agrupados por categoría y son los mismos que se ven en la página principal y en la agenda. La duración define cuánto ocupa cada turno. Los servicios no se borran: se desactivan para que dejen de aparecer en el sitio.</p>
           <div id="services-list" class="services-editor"></div>
           <p class="inline-error" id="services-error" hidden>
             No pudimos cargar los servicios.
@@ -373,13 +373,25 @@
                 </div>
               </div>
             </header>
-            <p class="admin-section__intro">Cargá cuánto te cuesta cada servicio y a qué precio se ofrece. Si cargás un precio mayor a cero, también se actualiza la nota de precio pública del servicio en la agenda.</p>
+            <p class="admin-section__intro">Lista de precios del taller agrupada por categoría. Cargá el costo interno de cada servicio y, si hace falta, ajustá el precio base con el que se calcula el margen. En los servicios con rango de precios, editar solo el costo conserva el rango público; si cambiás el precio base, la nota pública pasa a mostrar ese valor.</p>
             <p class="inline-error" id="costs-load-error" role="alert" hidden>
               <span id="costs-load-error-text">No pudimos cargar los costos.</span>
               <button class="btn btn--small" type="button" id="costs-retry">Reintentar</button>
             </p>
             <div id="costs-services-list" class="costs-list"></div>
             <p class="fine-note" id="costs-services-empty" hidden>No hay servicios cargados para asignar precios.</p>
+            <details class="costs-conditions">
+              <summary>Condiciones de la lista de precios</summary>
+              <ul>
+                <li>Precios orientativos de mano de obra. Repuestos, componentes, insumos especiales y materiales se presupuestan aparte.</li>
+                <li>El valor final depende del modelo del equipo, la complejidad del trabajo y su estado.</li>
+                <li>En reparaciones que requieran diagnóstico, se informa el presupuesto antes de comenzar.</li>
+                <li>Para trabajos fuera de la zona habitual pueden aplicarse viáticos. Confirmar el precio vigente antes de tomar el trabajo.</li>
+                <li>Los valores pueden ajustarse por inflación y variaciones del mercado. Equipos mojados, quemados o manipulados previamente pueden variar el costo.</li>
+                <li>Presupuesto válido por 7 días. Garantía válida por 1 mes luego de entregado el equipo.</li>
+                <li>El valor final puede variar según si es primer cliente o si el usuario acumuló sellos.</li>
+              </ul>
+            </details>
           </section>
 
           <section class="panel admin-section reveal" aria-labelledby="costs-calc-title">
@@ -940,11 +952,11 @@
 
 <p class="toast" id="toast" role="status" aria-live="polite" hidden></p>
 
-<script type="module" src="assets/admin.js?v=7"></script>
+<script type="module" src="assets/admin.js?v=8"></script>
 <script type="module" src="assets/loyalty-admin.js?v=7"></script>
-<script type="module" src="assets/costs-admin.js?v=2"></script>
+<script type="module" src="assets/costs-admin.js?v=3"></script>
 <script type="module" src="assets/contact-admin.js?v=1"></script>
-<script type="module" src="assets/invoices-admin.js?v=5"></script>
+<script type="module" src="assets/invoices-admin.js?v=6"></script>
 <script type="module" src="assets/fx.js?v=5"></script>
 </body>
 </html>

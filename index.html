@@ -11,7 +11,7 @@
 <link rel="preload" href="assets/fonts/plexmono-400-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="assets/logo.png" as="image">
 <link rel="stylesheet" href="assets/styles.css?v=4">
-<link rel="stylesheet" href="assets/index.css?v=10">
+<link rel="stylesheet" href="assets/index.css?v=11">
 <script>
   (function () {
     var root = document.documentElement;
@@ -296,15 +296,32 @@
           </header>
 
           <ol class="service-list" id="service-list">
-            <li class="service-skel" aria-hidden="true"></li>
-            <li class="service-skel" aria-hidden="true"></li>
-            <li class="service-skel" aria-hidden="true"></li>
-            <li class="service-skel" aria-hidden="true"></li>
+            <li class="service-group" aria-hidden="true">
+              <ol class="service-group__grid">
+                <li class="service-skel"></li>
+                <li class="service-skel"></li>
+                <li class="service-skel"></li>
+                <li class="service-skel"></li>
+              </ol>
+            </li>
           </ol>
           <p class="inline-error" id="services-error" hidden>
             No pudimos cargar los servicios.
             <button class="btn btn--small" type="button" data-retry="services">Reintentar</button>
           </p>
+          <details class="service-conditions">
+            <summary>Condiciones y alcance del presupuesto</summary>
+            <ul>
+              <li>Precios orientativos de mano de obra. Repuestos, componentes, insumos especiales y materiales se presupuestan aparte.</li>
+              <li>El valor final depende del modelo del equipo, la complejidad del trabajo y el estado en que se encuentre.</li>
+              <li>En reparaciones que requieran diagnóstico, se informa el presupuesto antes de comenzar.</li>
+              <li>Para trabajos fuera de la zona habitual pueden aplicarse viáticos.</li>
+              <li>Confirmar el precio vigente antes de tomar el trabajo. Los valores pueden ajustarse por inflación y variaciones del mercado.</li>
+              <li>Equipos mojados, quemados o manipulados previamente pueden variar el costo.</li>
+              <li>Presupuesto válido por 7 días. Garantía válida por 1 mes luego de entregado el equipo.</li>
+              <li>El valor final puede variar según si es primer cliente o si el usuario acumuló sellos.</li>
+            </ul>
+          </details>
         </div>
       </section>
 
@@ -320,7 +337,8 @@
           </header>
 
           <div class="service-picker reveal">
-            <p class="mono-label" id="picker-label">Servicio</p>
+            <p class="mono-label" id="picker-label">Categoría y servicio</p>
+            <div class="chips chips--cats" id="service-categories" role="group" aria-label="Categoría de servicio"></div>
             <div class="chips" id="service-chips" role="group" aria-labelledby="picker-label">
               <span class="chip chip--ghost">Cargando servicios</span>
             </div>
@@ -505,8 +523,9 @@
       </div>
       <div class="field">
         <label for="bk-notes">Qué traés <span class="fine-note">(opcional)</span></label>
-        <textarea id="bk-notes" name="notes" maxlength="600" rows="3" aria-describedby="bk-notes-hint"></textarea>
+        <textarea id="bk-notes" name="notes" maxlength="600" rows="3" aria-describedby="bk-notes-hint bk-notes-error"></textarea>
         <p class="field__hint" id="bk-notes-hint">Marca, modelo y una línea sobre la falla. Ayuda a preparar el diagnóstico.</p>
+        <p class="field__error" id="bk-notes-error" role="alert" hidden></p>
       </div>
 
       <fieldset class="conditions">
@@ -542,8 +561,8 @@
   </form>
 </dialog>
 
-<script type="module" src="assets/app.js?v=18"></script>
+<script type="module" src="assets/app.js?v=19"></script>
 <script type="module" src="assets/fx.js?v=5"></script>
-<script type="module" src="assets/index-track.js?v=7"></script>
+<script type="module" src="assets/index-track.js?v=8"></script>
 </body>
 </html>
