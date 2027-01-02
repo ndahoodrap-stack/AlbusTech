@@ -5,6 +5,13 @@ const $ = (id) => document.getElementById(id);
 
 let services = [];
 let pricing = new Map();
+let selectedDevice = null;
+let deviceSearch = '';
+
+const DEVICE_CONFIG = {
+  pc: { title: 'PC y notebooks', kicker: 'Vista rápida · PC y notebooks' },
+  console: { title: 'Consolas y controles', kicker: 'Vista rápida · consolas y controles' }
+};
 
 /* ------------------------------------------------------------------ */
 /* Sesión y API (solo admin, misma sesión que admin.js)                */
@@ -182,6 +189,164 @@ function getPricingForService(service) {
   return { price: fallbackPrice, cost: 0 };
 }
 
+function normalizeSearch(value) {
+  return String(value ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+}
+
+function serviceCategory(service) {
+  return String(service.category || 'General').trim() || 'General';
+}
+
+// A domicilio y Otros aplican a ambos equipos; el resto se reparte por categoría.
+function servicesForDevice(device) {
+  return services.filter(service => {
+    const category = serviceCategory(service);
+    const normalized = normalizeSearch(category);
+    const isConsole = normalized.includes('consol');
+    const isShared = normalized === 'otros' || normalized === 'a domicilio';
+    if (device === 'console') return isConsole || isShared;
+    return !isConsole;
+  });
+}
+
+function findCostRow(serviceId) {
+  return Array.from(document.querySelectorAll('.cost-row')).find(row => row.dataset.id === serviceId) || null;
+}
+
+function getPreviewPricing(service) {
+  const row = findCostRow(service.id);
+  if (row && row.dataset.draft === 'true') {
+    const priceInput = row.querySelector('[name="price"]');
+    const costInput = row.querySelector('[name="cost"]');
+    if (priceInput && costInput) {
+      return {
+        price: Math.max(0, num(priceInput.value)),
+        cost: Math.max(0, num(costInput.value)),
+        draft: true
+      };
+    }
+  }
+  return { ...getPricingForService(service), draft: false };
+}
+
+function serviceCountLabel(count) {
+  return `${count} ${count === 1 ? 'servicio' : 'servicios'}`;
+}
+
+function updateDeviceCounts() {
+  document.querySelectorAll('[data-device-count]').forEach(node => {
+    const device = node.dataset.deviceCount;
+    if (!device) return;
+    node.textContent = serviceCountLabel(servicesForDevice(device).length);
+  });
+}
+
+function renderDevicePreview() {
+  const preview = $('costs-device-preview');
+  const hint = $('costs-device-hint');
+  const groupsBox = $('costs-preview-groups');
+  const empty = $('costs-preview-empty');
+  const summary = $('costs-preview-summary');
+  const title = $('costs-preview-title');
+  const kicker = $('costs-preview-kicker');
+  const searchInput = $('costs-device-search');
+  if (!preview || !groupsBox) return;
+
+  document.querySelectorAll('.costs-device[data-device]').forEach(button => {
+    button.setAttribute('aria-pressed', String(button.dataset.device === selectedDevice));
+  });
+
+  if (!selectedDevice) {
+    preview.hidden = true;
+    if (hint) hint.hidden = false;
+    return;
+  }
+
+  if (hint) hint.hidden = true;
+  preview.hidden = false;
+
+  const config = DEVICE_CONFIG[selectedDevice] || DEVICE_CONFIG.pc;
+  if (title) title.textContent = config.title;
+  if (kicker) kicker.textContent = config.kicker;
+  if (searchInput && searchInput.value !== deviceSearch) searchInput.value = deviceSearch;
+
+  const all = servicesForDevice(selectedDevice);
+  const query = normalizeSearch(deviceSearch).trim();
+  const filtered = query
+    ? all.filter(service => normalizeSearch([
+        service.name,
+        serviceCategory(service),
+        service.slug,
+        service.price_note
+      ].join(' ')).includes(query))
+    : all;
+
+  if (summary) {
+    const categories = new Set(filtered.map(service => serviceCategory(service))).size;
+    summary.textContent = query
+      ? `${filtered.length} de ${serviceCountLabel(all.length)} · ${categories} ${categories === 1 ? 'categoría' : 'categorías'}`
+      : `${serviceCountLabel(all.length)} en ${categories} ${categories === 1 ? 'categoría' : 'categorías'}`;
+  }
+
+  groupsBox.innerHTML = '';
+  if (!filtered.length) {
+    if (empty) {
+      empty.hidden = false;
+      empty.textContent = query
+        ? `No hay servicios que coincidan con "${deviceSearch.trim()}".`
+        : 'No hay servicios cargados para este equipo.';
+    }
+    return;
+  }
+  if (empty) empty.hidden = true;
+
+  const grouped = new Map();
+  filtered.forEach(service => {
+    const category = serviceCategory(service);
+    if (!grouped.has(category)) grouped.set(category, []);
+    grouped.get(category).push(service);
+  });
+
+  const fragment = document.createDocumentFragment();
+  grouped.forEach((items, category) => {
+    const group = document.createElement('div');
+    group.className = 'costs-preview-group';
+    const head = document.createElement('div');
+    head.className = 'costs-preview-group__head';
+    head.innerHTML = `<p class="mono-label">${esc(category)}</p><span class="services-group__count">${serviceCountLabel(items.length)}</span>`;
+    const grid = document.createElement('div');
+    grid.className = 'costs-preview-group__grid';
+
+    items.forEach(service => {
+      const { price, cost, draft } = getPreviewPricing(service);
+      const profit = price - cost;
+      const margin = price > 0 ? (profit / price) * 100 : null;
+      const baseText = price > 0 ? moneyText(price) : 'A presupuestar';
+      const profitText = price > 0 ? moneyText(profit) : 'A presupuestar';
+      const marginText = margin === null ? 'Margen: a definir' : `Margen ${margin.toFixed(1)}%`;
+      const card = document.createElement('article');
+      card.className = 'preview-service';
+      card.dataset.serviceId = service.id;
+      card.innerHTML = `
+        <div class="preview-service__top">
+          <strong class="preview-service__name">${esc(service.name)}</strong>
+          <span class="preview-service__duration">${esc(service.duration_min)} min</span>
+        </div>
+        <p class="preview-service__price"><span class="preview-service__price-label">Precio público</span>${esc(service.price_note || 'Consultar')}${draft ? ' <span class="preview-service__draft">Sin guardar</span>' : ''}</p>
+        <dl class="preview-service__metrics">
+          <div><dt>Precio base</dt><dd>${esc(baseText)}</dd></div>
+          <div><dt>Costo</dt><dd>${esc(moneyText(cost))}</dd></div>
+          <div class="${profit < 0 ? 'is-negative' : 'is-profit'}"><dt>Ganancia</dt><dd>${esc(profitText)}<span class="preview-service__margin">${esc(marginText)}</span></dd></div>
+        </dl>`;
+      grid.appendChild(card);
+    });
+
+    group.append(head, grid);
+    fragment.appendChild(group);
+  });
+  groupsBox.appendChild(fragment);
+}
+
 async function loadCosts() {
   try {
     const [loadedServices, loadedPricing] = await Promise.all([
@@ -197,6 +362,9 @@ async function loadCosts() {
   } catch (error) {
     showLoadError(`No pudimos cargar los costos. ${error.message}`);
     console.warn('costs load', error.message);
+    if (!services.length) {
+      document.querySelectorAll('[data-device-count]').forEach(node => { node.textContent = 'Sin datos'; });
+    }
   }
 }
 
@@ -209,26 +377,28 @@ function renderCosts() {
   const empty = $('costs-services-empty');
   if (!list) return;
   list.innerHTML = '';
+  updateDeviceCounts();
   if (!services.length) {
     if (empty) empty.hidden = false;
+    renderDevicePreview();
     return;
   }
   if (empty) empty.hidden = true;
 
   const categoryCounts = new Map();
   services.forEach(service => {
-    const category = String(service.category || 'General').trim() || 'General';
+    const category = serviceCategory(service);
     categoryCounts.set(category, (categoryCounts.get(category) || 0) + 1);
   });
   let lastCategory = '';
 
   services.forEach((service, index) => {
-    const category = String(service.category || 'General').trim() || 'General';
+    const category = serviceCategory(service);
     if (category !== lastCategory) {
       const count = categoryCounts.get(category) || 0;
       const head = document.createElement('div');
       head.className = 'costs-group__head';
-      head.innerHTML = `<p class="mono-label">${esc(category)}</p><span class="services-group__count">${count} ${count === 1 ? 'servicio' : 'servicios'}</span>`;
+      head.innerHTML = `<p class="mono-label">${esc(category)}</p><span class="services-group__count">${serviceCountLabel(count)}</span>`;
       list.appendChild(head);
       lastCategory = category;
     }
@@ -267,6 +437,7 @@ function renderCosts() {
     list.appendChild(form);
     updateRowSummary(form);
   });
+  renderDevicePreview();
 }
 
 function updateRowSummary(form) {
@@ -282,7 +453,7 @@ function updateRowSummary(form) {
   const value = summary.querySelector('strong');
   const note = summary.querySelector('span:last-child');
   if (value) value.textContent = moneyText(profit);
-  if (note) note.textContent = margin === null ? 'Margen —' : `Margen ${margin.toFixed(1)}%`;
+  if (note) note.textContent = margin === null ? 'Margen: a definir' : `Margen ${margin.toFixed(1)}%`;
 }
 
 async function onSavePricing(event) {
@@ -330,10 +501,12 @@ async function onSavePricing(event) {
       }));
     }
     form.dataset.initialPrice = String(price);
+    delete form.dataset.draft;
 
     const noteLine = form.querySelector('.cost-row__note');
     if (noteLine) noteLine.textContent = `Precio público actual: ${note}`;
     updateRowSummary(form);
+    renderDevicePreview();
     toast(`Costos guardados. Precio público: ${note}.`);
   } catch (error) {
     toast(`No se pudo guardar: ${error.message}`);
@@ -379,11 +552,51 @@ function wire() {
     list.addEventListener('submit', onSavePricing);
     list.addEventListener('input', event => {
       const form = event.target.closest && event.target.closest('.cost-row');
-      if (form) updateRowSummary(form);
+      if (!form) return;
+      form.dataset.draft = 'true';
+      updateRowSummary(form);
+      renderDevicePreview();
     });
   }
   const retry = $('costs-retry');
   if (retry) retry.addEventListener('click', loadCosts);
+
+  const deviceGrid = document.querySelector('.costs-device-grid');
+  if (deviceGrid) {
+    deviceGrid.addEventListener('click', event => {
+      const button = event.target.closest && event.target.closest('.costs-device[data-device]');
+      if (!button) return;
+      selectedDevice = selectedDevice === button.dataset.device ? null : button.dataset.device;
+      deviceSearch = '';
+      const searchInput = $('costs-device-search');
+      if (searchInput) searchInput.value = '';
+      renderDevicePreview();
+    });
+  }
+
+  const searchInput = $('costs-device-search');
+  if (searchInput) {
+    searchInput.addEventListener('input', () => {
+      deviceSearch = searchInput.value;
+      renderDevicePreview();
+    });
+  }
+
+  const previewClose = $('costs-preview-close');
+  if (previewClose) {
+    previewClose.addEventListener('click', () => {
+      const previous = selectedDevice;
+      selectedDevice = null;
+      deviceSearch = '';
+      if (searchInput) searchInput.value = '';
+      renderDevicePreview();
+      const trigger = previous ? document.querySelector(`.costs-device[data-device="${previous}"]`) : null;
+      if (trigger) trigger.focus();
+    });
+  }
+
+  const refresh = $('refresh-btn');
+  if (refresh) refresh.addEventListener('click', loadCosts);
 
   const calculator = $('costs-calculator');
   if (calculator) {
@@ -393,9 +606,9 @@ function wire() {
   }
 
   document.addEventListener('alubstech:panel-ready', loadCosts);
-  document.addEventListener('click', event => {
-    const tab = event.target.closest && event.target.closest('#tab-costs');
-    if (tab) loadCosts();
+  document.addEventListener('alubstech:reveal', () => {
+    const costsPanel = $('panel-costs');
+    if (costsPanel && !costsPanel.hidden) loadCosts();
   });
 
   const panel = $('panel-view');

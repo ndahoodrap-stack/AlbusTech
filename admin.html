@@ -11,7 +11,7 @@
 <link rel="preload" href="assets/fonts/archivo-var-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="assets/fonts/plexmono-400-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="assets/styles.css?v=3">
-<link rel="stylesheet" href="assets/panel.css?v=7">
+<link rel="stylesheet" href="assets/panel.css?v=8">
 <link rel="stylesheet" href="assets/invoice.css?v=2">
 <script>
   (function () {
@@ -358,6 +358,89 @@
       </div>
 
       <div role="tabpanel" id="panel-costs" aria-labelledby="tab-costs" tabindex="0" hidden>
+        <section class="panel admin-section reveal costs-devices" aria-labelledby="costs-devices-title">
+          <span class="reg reg--tl" aria-hidden="true"></span>
+          <span class="reg reg--br" aria-hidden="true"></span>
+          <header class="admin-section__head">
+            <div class="admin-section__title">
+              <span class="admin-section__icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" focusable="false"><rect x="3" y="4" width="13" height="10" rx="1.5"></rect><path d="M7 18h5M9.5 14v4M18 8h3v10h-3z"></path></svg>
+              </span>
+              <div>
+                <p class="mono-label">Atención en el taller · vista rápida</p>
+                <h2 id="costs-devices-title">Precios por equipo</h2>
+              </div>
+            </div>
+          </header>
+          <p class="admin-section__intro">Elegí <strong>PC</strong> o <strong>consola</strong> para ver los servicios, precios públicos y costos de ese equipo sin recorrer la lista completa. La vista se actualiza al guardar cambios en la lista de abajo, mientras editás precios o costos y cuando se suma un servicio.</p>
+          <div class="costs-device-grid" role="group" aria-label="Elegir tipo de equipo">
+            <button class="costs-device" type="button" data-device="pc" aria-pressed="false" aria-controls="costs-device-preview">
+              <span class="costs-device__art" aria-hidden="true">
+                <svg class="costs-device__icon" viewBox="0 0 160 100" focusable="false">
+                  <rect x="12" y="12" width="96" height="60" rx="3"></rect>
+                  <rect x="20" y="20" width="80" height="44"></rect>
+                  <path d="M44 72v12M28 84h32"></path>
+                  <path d="M28 32h28M28 40h42M28 48h22"></path>
+                  <rect x="116" y="14" width="32" height="70" rx="3"></rect>
+                  <path d="M124 24h16M124 32h16M124 40h16"></path>
+                  <circle cx="132" cy="58" r="4"></circle>
+                  <path d="M126 72h12"></path>
+                </svg>
+              </span>
+              <span class="costs-device__body">
+                <span class="costs-device__kicker mono-label">Escritorio y notebooks</span>
+                <strong>PC y notebooks</strong>
+                <span class="costs-device__desc">Diagnóstico, software, mantenimiento, hardware, datos y servicios generales.</span>
+              </span>
+              <span class="costs-device__meta">
+                <span class="costs-device__count" data-device-count="pc">Cargando...</span>
+                <span class="costs-device__action">Abrir lista rápida</span>
+              </span>
+            </button>
+            <button class="costs-device" type="button" data-device="console" aria-pressed="false" aria-controls="costs-device-preview">
+              <span class="costs-device__art" aria-hidden="true">
+                <svg class="costs-device__icon" viewBox="0 0 160 100" focusable="false">
+                  <rect x="28" y="16" width="104" height="22" rx="5"></rect>
+                  <path d="M38 27h12M70 22v10M88 22v10"></path>
+                  <circle cx="116" cy="27" r="2.5"></circle>
+                  <path d="M48 56h64c8 0 14 7 14 15l-2 10c-1 6-8 8-12 3l-8-9H56l-8 9c-4 5-11 3-12-3l-2-10c0-8 6-15 14-15z"></path>
+                  <path d="M58 66v12M52 72h12"></path>
+                  <circle cx="98" cy="68" r="3"></circle>
+                  <circle cx="108" cy="76" r="3"></circle>
+                </svg>
+              </span>
+              <span class="costs-device__body">
+                <span class="costs-device__kicker mono-label">Consolas y controles</span>
+                <strong>Consolas</strong>
+                <span class="costs-device__desc">Diagnóstico, limpieza, reparación, controles y servicios generales.</span>
+              </span>
+              <span class="costs-device__meta">
+                <span class="costs-device__count" data-device-count="console">Cargando...</span>
+                <span class="costs-device__action">Abrir lista rápida</span>
+              </span>
+            </button>
+          </div>
+          <p class="costs-device-hint" id="costs-device-hint">Tocá una PC o una consola para abrir su lista rápida de precios y costos.</p>
+          <div class="costs-preview" id="costs-device-preview" hidden>
+            <div class="costs-preview__head">
+              <div>
+                <p class="mono-label" id="costs-preview-kicker">Vista rápida</p>
+                <h3 id="costs-preview-title">Precios por equipo</h3>
+              </div>
+              <div class="costs-preview__tools">
+                <div class="field costs-preview__search">
+                  <label for="costs-device-search">Buscar servicio</label>
+                  <input id="costs-device-search" type="search" placeholder="Nombre, categoría o precio" autocomplete="off">
+                </div>
+                <button class="btn btn--small" type="button" id="costs-preview-close">Cerrar vista</button>
+              </div>
+            </div>
+            <p class="costs-preview__summary" id="costs-preview-summary" role="status" aria-live="polite"></p>
+            <div class="costs-preview__groups" id="costs-preview-groups"></div>
+            <p class="fine-note costs-preview__empty" id="costs-preview-empty" hidden>No hay servicios para mostrar.</p>
+          </div>
+        </section>
+
         <div class="admin-split admin-split--costs">
           <section class="panel admin-section reveal" aria-labelledby="costs-prices-title">
             <span class="reg reg--tl" aria-hidden="true"></span>
@@ -954,7 +1037,7 @@
 
 <script type="module" src="assets/admin.js?v=8"></script>
 <script type="module" src="assets/loyalty-admin.js?v=7"></script>
-<script type="module" src="assets/costs-admin.js?v=3"></script>
+<script type="module" src="assets/costs-admin.js?v=4"></script>
 <script type="module" src="assets/contact-admin.js?v=1"></script>
 <script type="module" src="assets/invoices-admin.js?v=6"></script>
 <script type="module" src="assets/fx.js?v=5"></script>

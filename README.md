@@ -88,7 +88,7 @@ La sesión se guarda en `localStorage` y se renueva sola. Si el refresh token ve
 - **Cierres:** bloquean un día completo aunque el horario habitual esté abierto.
 - **Bloqueos:** cortan una franja de un día (un trámite, un retiro, una reparación larga).
 - **Servicios:** nombre, duración, precio y activo/inactivo, agrupados por categoría. Un servicio inactivo deja de aparecer en el sitio pero no se borra.
-- **Costos:** costo interno y precio base por servicio para calcular el margen. En los servicios con rango de precios, editar solo el costo conserva el rango público; si se cambia el precio base, la nota pública pasa a mostrar ese valor.
+- **Costos:** costo interno y precio base por servicio para calcular el margen. Arriba de la lista hay una vista rápida con dos accesos, PC y consola, que muestra los servicios, precios públicos, costos y ganancia de cada equipo sin recorrer toda la lista. La vista se actualiza en vivo al editar precios o costos y al recargar servicios nuevos. En los servicios con rango de precios, editar solo el costo conserva el rango público; si se cambia el precio base, la nota pública pasa a mostrar ese valor.
 - **Horarios:** apertura, cierre y pausa por día de la semana.
 - **Tarjetas:** crear clientes con usuario/contraseña (solo admin), asignar nivel, marcar sellos y configurar los beneficios de cada nivel.
 - **Facturas:** armar facturas para clientes, previsualizarlas, descargarlas en PDF y guardarlas en el historial para consultarlas o editarlas.
@@ -101,6 +101,7 @@ Los turnos cancelados no se borran: quedan como historial. Para liberar el horar
 - `public.service_pricing` guarda el precio base y el costo interno de cada servicio. El precio público con rango vive en `services.price_note`; el precio base se usa como tramo mínimo para la calculadora de costos y para las facturas.
 - La migración `20270102120000_lista_precios_servicios.sql` carga la lista de precios del 29-12-2026 con las categorías Diagnóstico, Software, Mantenimiento, Hardware, Datos, Consolas, A domicilio y Otros. Los seis servicios genéricos anteriores quedan inactivos como legado para no romper reservas históricas.
 - **Otros** es el servicio comodín para trabajos fuera de la lista: se puede reservar desde la agenda y pide una descripción obligatoria de lo que necesita el cliente.
+- La vista rápida de **Costos** separa los servicios de PC y notebooks de los de consolas: las categorías de consola van a la vista de consolas, y las categorías generales A domicilio y Otros se muestran en ambas para cubrir trabajos que aplican a cualquier equipo.
 - La sección pública muestra las condiciones del presupuesto (mano de obra orientativa, repuestos aparte, presupuesto previo, viáticos, validez de 7 días, garantía de 1 mes y variaciones por cliente o sellos).
 
 ## Tarjetas de fidelización
