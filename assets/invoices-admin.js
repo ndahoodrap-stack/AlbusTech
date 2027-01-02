@@ -1427,23 +1427,78 @@ function buildPrintDocument(draft, sheetHtml) {
 <link rel="stylesheet" href="${esc(styles)}">
 <link rel="stylesheet" href="${esc(invoiceStyles)}">
 <style>
-  @page { size: A4; margin: 12mm; }
+  @page { size: A4; margin: 10mm; }
   * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  html { font-size: 17px; }
   html, body { margin: 0; padding: 0; background: #ffffff; }
   body { background: #ffffff !important; }
   .invoice-sheet {
     max-width: none;
     width: auto;
     margin: 0;
-    padding: 0;
-    border: 0;
-    border-top: 5px solid #0e7490;
+    padding: 9mm 9mm 8mm;
+    border: 1px solid #d5e3e9;
+    border-top: 6px solid #0e7490;
     box-shadow: none;
+    font-size: 15px;
+    line-height: 1.5;
   }
+  .invoice-sheet.is-one-page {
+    display: flex;
+    flex-direction: column;
+    min-height: 276mm;
+  }
+  .invoice-sheet.is-one-page .invoice-sheet__foot { margin-top: auto; }
+  .invoice-sheet__header { padding-bottom: 1.05rem; }
+  .invoice-sheet__name { font-size: 1.9rem; }
+  .invoice-sheet__meta { padding: 1.05rem 0; gap: 1.15rem; }
+  .invoice-sheet__table { margin-top: 1.05rem; }
+  .invoice-sheet__table th:nth-child(2) { width: 3.15rem; }
+  .invoice-sheet__table th:nth-child(3) { width: 6rem; }
+  .invoice-sheet__table th:nth-child(4) { width: 4.4rem; }
+  .invoice-sheet__table thead { display: table-header-group; }
+  .invoice-sheet__table tr { break-inside: avoid; }
+  .invoice-sheet__table th { padding: .5rem .55rem; }
+  .invoice-sheet__table td { padding: .58rem .55rem; }
+  .invoice-sheet__bottom { margin-top: 1.05rem; }
+  .invoice-sheet__notes, .invoice-sheet__totals { break-inside: avoid; }
+  .invoice-sheet__totals { width: min(320px, 100%); padding: .8rem .95rem; }
+  .invoice-sheet__foot { margin-top: 1.25rem; padding-top: .75rem; break-inside: avoid; }
 </style>
 </head>
 <body>${sheetHtml}</body>
 </html>`;
+}
+
+function fitPrintSheet(win) {
+  const doc = win && win.document;
+  if (!doc || !doc.documentElement) return;
+  const sheet = doc.querySelector('.invoice-sheet');
+  if (!sheet) return;
+  const root = doc.documentElement;
+  const pxPerMm = 96 / 25.4;
+  const targetPx = 276 * pxPerMm;
+  const baseRoot = 17;
+  const maxRoot = 23.5;
+  root.style.fontSize = `${baseRoot}px`;
+  sheet.classList.remove('is-one-page');
+  const natural = sheet.getBoundingClientRect().height;
+  if (!natural || natural > targetPx) return;
+  let size = Math.min(maxRoot, baseRoot * (targetPx / natural));
+  root.style.fontSize = `${size}px`;
+  if (sheet.getBoundingClientRect().height > targetPx) {
+    let low = baseRoot;
+    let high = size;
+    for (let step = 0; step < 7; step += 1) {
+      const mid = (low + high) / 2;
+      root.style.fontSize = `${mid}px`;
+      if (sheet.getBoundingClientRect().height <= targetPx) low = mid;
+      else high = mid;
+    }
+    size = low;
+  }
+  root.style.fontSize = `${Math.floor(size * 10) / 10}px`;
+  if (sheet.getBoundingClientRect().height <= targetPx) sheet.classList.add('is-one-page');
 }
 
 function onDownloadPdf() {
@@ -1462,7 +1517,8 @@ function onDownloadPdf() {
   const frame = document.createElement('iframe');
   frame.setAttribute('aria-hidden', 'true');
   frame.tabIndex = -1;
-  frame.style.cssText = 'position:fixed;left:-10000px;top:0;width:800px;height:1120px;border:0;opacity:0;pointer-events:none;';
+  frame.setAttribute('scrolling', 'no');
+  frame.style.cssText = 'position:fixed;left:-10000px;top:0;width:190mm;height:277mm;border:0;opacity:0;pointer-events:none;overflow:hidden;';
   let cleaned = false;
   const cleanup = () => {
     if (cleaned) return;
@@ -1478,6 +1534,7 @@ function onDownloadPdf() {
     }
     const trigger = () => {
       try {
+        try { fitPrintSheet(win); } catch (fitError) { /* conserva el layout base */ }
         win.addEventListener('afterprint', () => setTimeout(cleanup, 60), { once: true });
         win.focus();
         win.print();
